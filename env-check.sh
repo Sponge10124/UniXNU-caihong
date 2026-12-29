@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-echo "=== OPD2404 iPadOS 18.3 Portable Workspace Environment Check ==="
+echo "=== OPD2404 iPadOS 18.6.2 (22G100) Workspace Environment Check ==="
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 echo "Workspace root: $ROOT"
 echo "Host OS / Arch: $(uname -s) $(uname -m)"
@@ -25,6 +25,7 @@ check_cmd codesign "Install Xcode Command Line Tools"
 check_cmd cargo "curl https://sh.rustup.rs -sSf | sh"
 check_cmd rustup "curl https://sh.rustup.rs -sSf | sh"
 check_cmd mcopy "brew install mtools"
+check_cmd dtc "brew install dtc"
 check_cmd fastboot "brew install android-platform-tools"
 check_cmd idevicesyslog "brew install libimobiledevice"
 

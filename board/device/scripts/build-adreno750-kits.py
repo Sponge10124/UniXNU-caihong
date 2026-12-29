@@ -105,7 +105,8 @@ for source in sources:
 
 # Embed caihong's four extracted SM8650 Adreno 750 firmware blobs (split across
 # __DATA_CONST / __DATA / __TEXT to fit 22G100's fixed fileset segment windows).
-fw_dir = Path(os.environ['UNIXNU_DEVICE']).parent / 'firmware/adreno'
+_dev = Path(os.environ['UNIXNU_DEVICE']).resolve()
+fw_dir = _dev.parents[1] / 'firmware/adreno' if (_dev.parents[1] / 'firmware/adreno').is_dir() else _dev.parent / 'firmware/adreno'
 embedded = [
     ('_native_adreno_firmware_image', 'gmu_gen70900.bin', '__DATA_CONST,__const'),
     ('_native_adreno_sqe_firmware_image', 'gen70900_sqe.fw', '__DATA_CONST,__const'),

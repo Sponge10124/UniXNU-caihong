@@ -20,7 +20,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-WORKSPACE = Path(__file__).resolve().parents[3]
+_dev_env = os.environ.get('UNIXNU_DEVICE')
+WORKSPACE = (Path(_dev_env).resolve().parents[1] if _dev_env and (Path(_dev_env).resolve().parents[1] / 'drivers/opd2404-src').is_dir() else Path(__file__).resolve().parents[3])
 def _find_fw(*candidates):
     for rel in candidates:
         p = WORKSPACE / rel
@@ -628,8 +629,9 @@ make_late(gop / 'NativeGOPPresenter.o', 'NativeGOPPresenter.cpp', gop_late)
 # =============================================================================
 SRC_HID = OUT / 'hid-src'
 hid_inc = SRC_HID / 'include'
-for _sdir, _rel in ((WORKSPACE / 'build/refer/darwin24/IOHIDFamily/IOHIDFamily', 'IOKit/hid'),
-                    (WORKSPACE / 'build/refer/darwin24/IOHIDFamily/IOHIDSystem/IOKit/hidsystem', 'IOKit/hidsystem')):
+_iohid_root = ROOT / 'refer/IOHIDFamily' if (ROOT / 'refer/IOHIDFamily').is_dir() else WORKSPACE / 'build/refer/darwin24/IOHIDFamily'
+for _sdir, _rel in ((_iohid_root / 'IOHIDFamily', 'IOKit/hid'),
+                    (_iohid_root / 'IOHIDSystem/IOKit/hidsystem', 'IOKit/hidsystem')):
     _dst = hid_inc / _rel
     _dst.mkdir(parents=True, exist_ok=True)
     for _p in sorted(_sdir.glob('*.h')):
@@ -697,7 +699,7 @@ shutil.copyfile(DEVICE / 'package/OPDTouchEventTypes.h', hid_headers / 'IOHIDEve
 event_object = SRC_HID / 'OPDTouchDriver.o'
 compile_cpp(DEVICE / 'package/OPDTouchDriver.cpp', event_object,
             (*hid_flags, '-I', str(hid_inc), '-I', str(hid_headers), '-idirafter', str(sdk_kernel)), werror=False)
-event_kc = (WORKSPACE / 'build/ipsw/22G100/kernelcache.decompressed').read_bytes()
+event_kc = _find_fw('build/ipsw/22G100/kernelcache.decompressed', 'build/unixnu-out/ipsw/ipados-18.6.2-22G100/kernelcache.decompressed').read_bytes()
 require(hashlib.sha256(event_kc).hexdigest() == abi['kernelcache_sha256'] ==
         'd17ee95c8785810f0cb1515f194d5480ce9d9d3f73ec4597fecdc66500b988c6', '22G100 J720AP HID event kernel')
 event_base = 0xfffffe0007004000
@@ -1745,7 +1747,8 @@ prof_lines += ['};']
 (WIFI_OUT / 'PadWifiProfile.inc').write_text('\n'.join(prof_lines) + '\n')
 
 # Stage SmmuTakeover.h with 64 bank attempts (SM8650 Apps SMMU has 71 banks) and skip display bank 4
-smmu_hdr = (WORKSPACE / 'build/refer/darwin24/ShengUfs/SmmuTakeover.h').read_text()
+_sheng_ufs_dir = ROOT / 'drivers/ShengUfs' if (ROOT / 'drivers/ShengUfs/SmmuTakeover.h').is_file() else WORKSPACE / 'build/refer/darwin24/ShengUfs'
+smmu_hdr = (_sheng_ufs_dir / 'SmmuTakeover.h').read_text()
 smmu_hdr = smmu_hdr.replace(
     'enum {kBankAttempts = 8};',
     'enum {kBankAttempts = 64};'
@@ -1941,7 +1944,7 @@ extern "C" void opd2404_wifi_power_launch(void) {
 ''')
 compile_cpp(WIFI_OUT / 'PadWifiPower.cpp', WIFI_OUT / 'PadWifiPower.o',
             (*wifi_inc, '-DXNU_PAD_WIFI_STACK=1', '-DXNU_PAD_IRIS33=1',
-             '-I', str(WORKSPACE / 'build/refer/darwin24/ShengUfs'),
+             '-I', str(_sheng_ufs_dir),
              '-I', str(USB)), werror=False)
 
 # Compile WifiNet.cpp (late), XuanyuanWifiAwdl.cpp, PadWifiRuntime.cpp (from upstream/breezeczz-caihong/package which has zero CaihongOdm/Lease deps!)

@@ -128,3 +128,6 @@ void (*sheng_unnest_hook)(uint64_t, uint64_t) = 0;
 void (*sheng_user_exit_hook)(int, int, uint32_t, uint64_t, const char *, const char *) = 0;
 void (*sheng_user_fault_hook)(int, const int64_t *, unsigned) = 0;
 #endif
+
+/* Weak fallback when base kernel links before Build 021 appsync_trust.inc; overridden by strong symbol in kern_trustcache.o */
+volatile unsigned int appsync_trust_stats[4] __attribute__((weak));

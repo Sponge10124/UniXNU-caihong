@@ -61,6 +61,14 @@ def resolve(name, source, check_only):
 
 def resolve_archive(source, check_only):
     archive = ROOT / "deps" / source["archive"]
+    directory = ROOT / "deps" / source["directory"]
+    if not archive.exists() and directory.is_dir():
+        missing = [name for name in source["required"] if not (directory / name).is_file()]
+        if missing:
+            raise SystemExit(f"supplicant: missing vendored paths: {', '.join(missing)}")
+        hashes = {name: hashlib.sha256((directory / name).read_bytes()).hexdigest()
+                  for name in source["required"]}
+        return {"archive_sha256": source["sha256"], "vendored": True, "files_sha256": hashes}
     if not archive.exists():
         if check_only:
             raise SystemExit(f"missing source archive: {archive}")

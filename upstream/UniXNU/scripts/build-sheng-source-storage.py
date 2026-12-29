@@ -104,14 +104,16 @@ def main():
     if os.environ.get('UNIXNU_XNU_ARCH', 'arm64e') != 'arm64e':
         parser.error('This adapter requires an arm64e iPadOS profile')
     os.environ['UNIXNU_XNU_ARCH'] = 'arm64e'
-    if int(os.environ.get('UNIXNU_IOS_VERSION', '0').split('.')[0]) < 26:
-        parser.error('This adapter requires iPadOS 26 or later')
+    if int(os.environ.get('UNIXNU_IOS_VERSION', '0').split('.')[0]) < 18:
+        parser.error('This adapter requires iPadOS 18 or later')
     build = helper('source_compile', ROOT / 'scripts/build-sheng-source-drivers.py')
     headers = helper('source_headers', ROOT / 'scripts/prepare-storage-headers.py')
     target = helper('source_target', ROOT / 'scripts/kernel_target.py')
     out = tree / 'build/sheng-source-storage'
     out.mkdir(parents=True, exist_ok=True)
-    header_report = headers.prepare(storage, '7edb88fbae296fb7c8ce2f64e115e116e566d51c', out / 'headers')
+    ios_major = int(os.environ.get('UNIXNU_IOS_VERSION', '0').split('.')[0])
+    storage_commit = os.environ.get('UNIXNU_IOSTORAGEFAMILY_COMMIT') or ('1b96f8f04b9dff4dc0277ac43625bf694e62c5aa' if ios_major < 26 else '7edb88fbae296fb7c8ce2f64e115e116e566d51c')
+    header_report = headers.prepare(storage, storage_commit, out / 'headers')
     # A bring-up image can carry one policy: the boot image must stay under the
     # 192 MiB fastboot limit, and the second table does not fit yet.
     tables_in_userdata = os.environ.get('XNU_SOURCE_STORAGE_TABLES', '') == 'userdata'
@@ -201,12 +203,12 @@ OSDefineOperatorMethods(IOBlockStorageDevice)
                        '#include <TargetConditionals.h>\n#undef TARGET_OS_OSX\n#define TARGET_OS_OSX 1\n')
         flags += ['-include', str(osx)]
     # The RAM disk carries the Data seed; like NativeUfs its class registers with the source storage classes.
-    sources = [base, device / 'drivers/ShengUfs/NativeUfs.cpp', ROOT / 'drivers/RamBlock/NativeRamBlock.cpp',
+    sources = [base, device_source('NativeUfs.cpp'), ROOT / 'drivers/RamBlock/NativeRamBlock.cpp',
                device_source('SourceStorage.cpp'), device_source('SourceRootPolicies.cpp'),
                device_source('SourceRootBinding.cpp'), device_source('BootLog.c'), boot_log_defaults, device_source('BootReset.c'),
                ROOT / 'kits/VerifiedRoot/src/verified_root.c',
                ROOT / 'kits/VerifiedRoot/adapters/xnu_crypto.c', anchor]
-    if int(os.environ['UNIXNU_IOS_VERSION'].split('.')[0]) >= 27:
+    if int(os.environ['UNIXNU_IOS_VERSION'].split('.')[0]) >= 18:
         # The source path does not run BootProgress's process worker. Reuse its
         # native capture code in a separate worker owned by the UFS log.
         flags.append('-DNATIVE_BOOT_PROCESS_CAPTURE=1')
@@ -235,6 +237,11 @@ OSDefineOperatorMethods(IOBlockStorageDevice)
         record = (bsd if source.name in bsd_sources else c) if source.suffix == '.c' else cpp
         output = out / (source.stem + '.o')
         command = build.compile_command(record, source, output, includes, flags)
+        # Fit 24A446's fixed code window without changing the DPU or GPU hot path.
+        if source.stem in ('BootLog','BootUiTraceProbe','BootLatencyTrace','BootDiagExport','BootReset','BootWatchdogPolicy','NativeUfs'):
+            command.append('-Oz')
+        if source.name=='NativeUfs.cpp':
+            command.extend(['-I',str(device/'drivers/ShengUfs'),'-I',str(tree/'kits/ArmSmmu4K')])
         if source == base:
             command.append('-Wno-error')
         result = subprocess.run(command, cwd=record['directory'], text=True,

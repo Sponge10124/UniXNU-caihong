@@ -36,7 +36,11 @@ J522_PRODUCT_ID = bytes.fromhex('1e8cde9590626720064ec3ad3ca99379505f6e1b')
 def product(*, board_identity=False, j522_product_id=False):
     # Keep board-specific hardware and individual device properties. Do not
     # import controller registers, speaker trims, addresses or calibration.
-    raw = Path(__file__).resolve().parents[3]/'build/ipsw/22G100/DeviceTree.j720ap.raw'
+    _root = Path(__file__).resolve().parents[3]
+    raw = _root / 'build/ipsw/22G100/DeviceTree.j720ap.raw'
+    if not raw.is_file():
+        for _cand in sorted(_root.glob('build/unixnu-out/ipsw/**/DeviceTree.j720ap.raw')):
+            raw = _cand; break
     if hashlib.sha256(raw.read_bytes()).hexdigest() != '7896bcc6e0c7a09f9f1be36fe4881d59ffc93acc3383b9f00d3c4798ecf06f90':
         raise ValueError('expected the original 22G100 J720AP product tree')
     with tempfile.TemporaryDirectory() as temp:

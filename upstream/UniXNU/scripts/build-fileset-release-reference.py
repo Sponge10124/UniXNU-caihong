@@ -125,7 +125,7 @@ def main():
     env = dict(os.environ, KERNEL_SDKROOT=str(sdk),
                XNU_AVAILABILITY_PL=str(sdk/'usr/local/libexec/availability.pl'))
     flags = '-Wno-reserved-identifier -Wno-pre-c11-compat -Wno-missing-designated-field-initializers -Wno-suggest-override -Wno-unnecessary-virtual-specifier -Wno-suggest-destructor-override -Wno-ms-bitfield-padding -DXNU_NATIVE_PAN=1 -DXNU_SOURCE_CORECRYPTO14=1 -DXNU_BOOT_PROGRESS=0'
-    extra = os.environ.get('XNU_CFLAGS_EXTRA', '').strip()
+    extra = (os.environ.get('XNU_CFLAGS_EXTRA') or os.environ.get('XNU_EXTRA_CFLAGS') or '').strip()
     if extra:
         flags += ' ' + extra
     args = ['make','-C',str(source),'build','SDKROOT=iphoneos',

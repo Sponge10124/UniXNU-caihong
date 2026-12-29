@@ -33,19 +33,14 @@
 推荐使用 **Apple Silicon Mac**（已安装 Xcode 及 iOS Platform SDK）：
 
 ```bash
-# 1. 安装 Xcode 与命令行工具
 xcode-select --install
 sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
-
-# 2. 安装 Homebrew 工具依赖
 brew install llvm mtools dtc android-platform-tools libimobiledevice
 
-# 3. 安装 Rust nightly 与 rust-src（编译 arm64e NativeMetal 必需）
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 rustup toolchain install nightly
 rustup component add rust-src --toolchain nightly
 
-# 4. 一键环境体检
 ./env-check.sh
 ```
 
@@ -53,13 +48,13 @@ rustup component add rust-src --toolchain nightly
 
 ## 二、设备端与专有输入准备
 
-参照官方 `UniXNU-sheng` 规范，以下专有文件需由用户从**自己的设备或 Apple 官方渠道**准备，不随 Git 仓库分发：
+参照官方 `UniXNU-sheng` 规范，以下专有文件需由用户从**自己的设备或 Apple 官方渠道**准备，不随 Git 源码分发：
 
 1. **Apple 官方 IPSW**：下载 `iPad_Pro_M4_18.6.2_22G100_Restore.ipsw` 并放入：
    ```text
    ipsw/iPad_Pro_M4_18.6.2_22G100_Restore.ipsw
    ```
-2. **OPD2404 专有固件**：从自己的 ColorOS 14.1 平板提取，按 [firmware/README.md](firmware/README.md) 与 [proprietary-files.txt](proprietary-files.txt) 放到 `firmware/` 对应目录：
+2. **预编 UEFI 与 OPD2404 专有固件**：按 [firmware/README.md](firmware/README.md) 与 [proprietary-files.txt](proprietary-files.txt) 放到 `firmware/` 对应目录（`SILICIUM_UEFI.fd` 与 `caihong.dtb` 可直接从本仓库 GitHub Releases 下载）：
    - `firmware/uefi/{SILICIUM_UEFI.fd,caihong.dtb}`
    - `firmware/pad-info/{live.dtb,vpu33_4v.mbn}`
    - `firmware/adreno/{gen70900_aqe.fw,gen70900_sqe.fw,gen70900_zap.mbn,gmu_gen70900.bin}`
@@ -74,46 +69,55 @@ rustup component add rust-src --toolchain nightly
    # export OPD_WIFI_MAC="020000000001"
    # export OPD_BT_MAC="020000000002"
    ```
-4. **一键校验所有准备好的文件与 SHA-256**：
+4. **一键校验环境与全部准备好的文件（含 SHA-256）**：
    ```bash
-   python3 scripts/check-device-prep.py
+   python3 scripts/build-opd2404-22G100.py --stage check
    ```
 
 ---
 
-## 三、克隆后直接构建
+## 三、克隆后按顺序直接构建
 
-### 1. 独立子模块构建（无需先准备 IPSW 即可验证）
+> **注意顺序**：必须先跑 `--stage ipsw` 和 `--stage awdl`，再跑 `--stage xnu-base`（`build-opd2404-22G100-board.py` 需要链接 `nw_mainline_awdl.a` 并读取 `build/ipsw/22G100/kernelcache.decompressed`）。
+
+### 1. 独立子模块构建（克隆后即可直接编，无需 IPSW）
 
 ```bash
 # 编译 WCN7850 Wi-Fi + 软件 AWDL 静态库 (nw_mainline_awdl.a)
 python3 scripts/build-opd2404-22G100.py --stage awdl
 
-# 编译 Adreno 750 Metal 驱动 (NativeAdrenoMetal.bundle，直接复用开源预编 arm64e Mesa)
+# 编译 Adreno 750 Metal 驱动 (NativeAdrenoMetal.bundle，直接复用仓库内置的 MIT arm64e Mesa)
 python3 scripts/build-opd2404-22G100.py --stage metal
 
 # 编译 CoreAudio HAL 音频/麦克风插件 (ShengAudio.driver，含全部 22G100 补丁)
 python3 scripts/build-opd2404-22G100.py --stage hal
 ```
 
-### 2. 完整系统与最新 Build 041 `boot.img` 构建（完成设备端与 IPSW 准备后）
+### 2. 完整系统与最新 Build 041 `boot.img` 构建（放好 IPSW 与 `firmware/` 后）
 
 ```bash
-# 1) 首次安装需要：从官方 IPSW 构建 userdata 根镜像
+# 1) 从官方 IPSW 解出并校验 kernelcache.decompressed、DeviceTree.j720ap.raw、trustcache 与 OS DMG
+python3 scripts/build-opd2404-22G100.py --stage ipsw
+
+# 2) 首次安装需要：构建 userdata 根镜像
 python3 scripts/build-opd2404-22G100.py --stage userdata
 
-# 2) 构建基础 XNU 内核树与 release-22G100 基线产物
+# 3) 配置并构建 XNU 11417 + OPD2404 22G100 板级驱动 + TianoCompress
+#    （内部会自动先执行 unixnu defconfig opd2404_ipados18_defconfig，再执行 unixnu build kernel）
 python3 scripts/build-opd2404-22G100.py --stage xnu-base
 
-# 3) 构建 AppSync 22G100 侧载组件
+# 4) 构建 AppSync 22G100 侧载组件
 python3 scripts/build-opd2404-22G100.py --stage appsync
 
-# 4) 构建最终 Build 041 boot.img 并自动执行主机离线回归检查
+# 5) 组装 build/release-22G100/ 基线（Data 种子、trustcache、gpuaddon、基线 boot.img）
+python3 scripts/build-opd2404-22G100.py --stage baseline
+
+# 6) 构建最终 Build 041 boot.img 并自动执行主机离线回归检查
 #    请将 COUNTER,UTC 替换为你本机实测的 PMIC 计数器与当前 UTC 秒数
 python3 scripts/build-opd2404-22G100.py --stage rebuild --build 041 --rtc-anchor COUNTER,UTC
 ```
 
-可以先用 `--dry-run` 预览完整构建命令：
+也可以先用 `--dry-run` 预览完整构建命令序列：
 
 ```bash
 python3 scripts/build-opd2404-22G100.py --stage all --rtc-anchor 10000,1798400000 --dry-run
@@ -121,11 +125,13 @@ python3 scripts/build-opd2404-22G100.py --stage all --rtc-anchor 10000,179840000
 
 ---
 
+> **硬件 SKU 说明**：`board/device/board.toml` 中 `[userdata]` 的默认 LBA 范围（`first_lba=3769068, last_lba=123786234`，约 457.83 GiB）以及 Release 中的 `caihong.dtb`（16 GiB RAM）来自 **512 GB / 16 GB** 参照机。若你的平板是 128 GB / 256 GB 存储或双系统分区，请先按本机 GPT 实际起止 LBA 修改 `board.toml [userdata]`；若为 8 GB / 12 GB 内存版本，`dram_size=0x80000000` / `owned_memory_size=0x130000000` 保持兼容，但请使用本机对应的 `caihong.dtb`。
+
 ## 四、安全启动与刷入
 
 ```bash
 # 仅首次安装时刷入根镜像（注意：会覆盖目标 userdata/双系统分区！）
-# fastboot flash userdata build/release-22G100/userdata-root-22G100.simg
+# fastboot flash userdata build/unixnu-out/caihong/ipados-18.6.2-22G100/opd2404_ipados18/userdata/userdata-root.simg
 # fastboot reboot bootloader
 
 # 强烈推荐：使用 RAM 临时启动测试（绝不覆盖 Android boot 分区）

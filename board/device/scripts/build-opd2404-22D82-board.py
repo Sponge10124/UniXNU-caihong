@@ -20,7 +20,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-WORKSPACE = Path(__file__).resolve().parents[3]
+_dev_env = os.environ.get('UNIXNU_DEVICE')
+WORKSPACE = (Path(_dev_env).resolve().parents[1] if _dev_env and (Path(_dev_env).resolve().parents[1] / 'drivers/opd2404-src').is_dir() else Path(__file__).resolve().parents[3])
 ROOT = Path(os.environ.get('UNIXNU_TREE') or Path(__file__).resolve().parents[1]).resolve()
 DEVICE = Path(os.environ.get('UNIXNU_DEVICE') or WORKSPACE / 'board/device').resolve()
 SRC_V520 = WORKSPACE / 'drivers/opd2404-src'
