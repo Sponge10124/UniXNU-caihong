@@ -1,0 +1,12 @@
+# caihong iPadOS 17 stage 0: the parts of profiles/os/ipados-17.7.11-21H461/patches/xnu/series
+# that apply to this board, in application order.
+#
+# The profile series also lists arch:patches/xnu/zzz-boot-progress.patch. That patch
+# inserts boot_progress_stage() calls around the sheng platform-power block
+# (#if defined(XNU_SHENG_PMGR)) in bsd/kern/bsd_init.c, and caihong replaces that block
+# with build-caihong-platform-power.py, so the hunk does not apply here. Add a caihong
+# variant when the display/boot-progress diagnostics come back.
+arch:../../../patches/xnu/native-smp-secondary.patch
+component:XnuPrelink/patches/xnu-10063.141.1-security-init.patch
+component:XnuPrelink/patches/xnu-10063.141.1-sparse-index.patch
+device:patches/xnu/caihong-desktop-hooks.patch

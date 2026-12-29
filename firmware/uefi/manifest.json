@@ -1,0 +1,18 @@
+{
+  "group": "uefi",
+  "device": "OPD2404",
+  "files": [
+    {
+      "path": "uefi/SILICIUM_UEFI.fd",
+      "bytes": 3145728,
+      "sha256": "188d7004eec889ad8903884c5f6ba3f42852c287f66e6d01d97c6f8ece273387",
+      "description": "OPD2404 Mu-Silicium UEFI image"
+    },
+    {
+      "path": "uefi/caihong.dtb",
+      "bytes": 1130081,
+      "sha256": "1bc30046ac8a8ba5dcc2e9254356deb5b6c5acd5b9f5b8deff1abd366c348017",
+      "description": "OPD2404 stock/UEFI device tree blob"
+    }
+  ]
+}

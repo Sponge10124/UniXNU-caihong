@@ -1,0 +1,17 @@
+diff --git a/bsd/vfs/vfs_subr.c b/bsd/vfs/vfs_subr.c
+index 1faf5bc..d83fdee 100644
+--- a/bsd/vfs/vfs_subr.c
++++ b/bsd/vfs/vfs_subr.c
+@@ -4252,8 +4252,10 @@ unmount_callback(mount_t mp, void *arg)
+ 	mntname = zalloc_flags(ZV_NAMEI, Z_WAITOK | Z_NOFAIL);
+ 	strlcpy(mntname, mp->mnt_vfsstat.f_mntonname, MAXPATHLEN);
+ 
+-	if (uip->u_only_non_system
+-	    && ((mp->mnt_flag & MNT_ROOTFS) || (mp->mnt_kern_flag & MNTK_SYSTEM))) { //MNTK_BACKS_ROOT
++	/* Preserve the sealed SystemOS union during final teardown. Writable mounts still drain. */
++	if ((uip->u_only_non_system &&
++	    ((mp->mnt_flag & MNT_ROOTFS) || (mp->mnt_kern_flag & MNTK_SYSTEM))) ||
++	    (!uip->u_only_non_system && (mp->mnt_flag & MNT_RDONLY))) {
+ 		printf("unmount(%d) %s skipped\n", uip->u_only_non_system, mntname);
+ 		mount_iterdrop(mp);     // VFS_ITERATE_CB_DROPREF
+ 	} else {

@@ -1,0 +1,89 @@
+--- a/include/QcomIrisMmu.h
++++ b/include/QcomIrisMmu.h
+@@ -11,6 +11,22 @@
+ #include <stdint.h>
+ #include "ArmSmmu4KLive.h"
+ #include "QcomIrisIova.h"
++
++/* The shared board473 walker clears the entire result in both audit and
++ * live updates. Reject the older, shorter kit ABI in every kernel caller.
++ * The portable kit-only tests continue to use their own matching walker. */
++#if defined(KERNEL) || defined(OPD_IRIS_BOARD_TEST)
++#ifdef __cplusplus
++#define OPD_ABI_ASSERT static_assert
++#else
++#define OPD_ABI_ASSERT _Static_assert
++#endif
++OPD_ABI_ASSERT(sizeof(ArmSmmu4KLiveResult) == 176 &&
++               __builtin_offsetof(ArmSmmu4KLiveResult, l2_blocks_mapped) == 144 &&
++               __builtin_offsetof(ArmSmmu4KLiveResult, l3_contiguous_runs) == 168,
++               "Iris requires the board473 ArmSmmu4KLiveResult ABI");
++#undef OPD_ABI_ASSERT
++#endif
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
+--- a/PadIrisVideoProbe.cpp
++++ b/PadIrisVideoProbe.cpp
+@@ -46,6 +46,8 @@
+ extern volatile uint32_t vt_host_sessions __attribute__((weak_import));
+ extern volatile uint32_t vt_host_frames_in __attribute__((weak_import));
+ extern volatile uint32_t vt_host_frames_out __attribute__((weak_import));
++extern volatile uint32_t vt_host_unknown __attribute__((weak_import));
++extern volatile uint32_t vt_host_last_unknown __attribute__((weak_import));
+ extern volatile uint32_t vt_host_errors __attribute__((weak_import));
+ extern volatile uint32_t vt_host_error_stage __attribute__((weak_import));
+ extern volatile int32_t vt_host_error_value __attribute__((weak_import));
+@@ -954,9 +956,9 @@
+           __atomic_load_n(&initStep, __ATOMIC_ACQUIRE), __atomic_load_n(&pendingClients, __ATOMIC_ACQUIRE),
+           (int)usbState(0), usbState(19), usbState(11), usbState(12), usbState(13), usbState(44));
+     const uint32_t p = __atomic_load_n(&startPhase, __ATOMIC_ACQUIRE);
+-    IOLog("cai-iris-root: prep=%d audit=%d pub=%d status=%d initial=%d after=%d owner=%d\n",
++    IOLog("cai-iris-root: prep=%d audit=%d pub=%d status=%d initial=%d after=%d owner=%d live=%u\n",
+           rootResult(0), rootResult(1), rootResult(2), rootResult(3),
+-          rootResult(4), rootResult(5), rootResult(6));
++          rootResult(4), rootResult(5), rootResult(6), (unsigned)sizeof(ArmSmmu4KLiveResult));
+     const uint32_t bank = (uint32_t)opd2404_video_stats[2] & 0xffu;
+     const uint32_t asid = ((uint32_t)opd2404_video_stats[2] >> 8) & 0xffu;
+     const uint32_t oas  = ((uint32_t)opd2404_video_stats[2] >> 24) & 0xffu;
+@@ -971,11 +973,15 @@
+         opd2404_vtpv_attach_rc);
+     if (n <= 0 || static_cast<size_t>(n) >= size) return 0;
+     if (&vt_paravirt_stage && &vt_host_sessions) {
++        // No payloads or surface IDs. FourCC is a big-endian integer, e.g. 65737473 = ests.
++        const uint32_t unknown = &vt_host_unknown ? __atomic_load_n(&vt_host_unknown, __ATOMIC_ACQUIRE) : 0;
++        const uint32_t last = unknown && &vt_host_last_unknown ?
++            __atomic_load_n(&vt_host_last_unknown, __ATOMIC_RELAXED) : 0;
+         int m = snprintf(dst + n, size - n,
+-            "OPD2404 iris33-vtpv: stage=%u opens=%u msgs=%u sent=%u drop=%u ref=%u sessions=%u in=%u out=%u err=%u err_stage=%u err_val=%d media=(open=%u close=%u src=%u fail=%u fail_err=%#x in_q=%u out_q=%u pic=%u ioc_err=%#x) log=\"%s\" fw=\"%s\"\n",
++            "OPD2404 iris33-vtpv: stage=%u opens=%u msgs=%u sent=%u drop=%u ref=%u sessions=%u in=%u out=%u err=%u err_stage=%u err_val=%d unknown=%u last_unknown=%08x media=(open=%u close=%u src=%u fail=%u fail_err=%#x in_q=%u out_q=%u pic=%u ioc_err=%#x) log=\"%s\" fw=\"%s\"\n",
+             vt_paravirt_stage, vt_paravirt_opens, vt_paravirt_messages, vt_paravirt_sent,
+             vt_paravirt_dropped, vt_paravirt_refused, vt_host_sessions, vt_host_frames_in,
+-            vt_host_frames_out, vt_host_errors, vt_host_error_stage, vt_host_error_value,
++            vt_host_frames_out, vt_host_errors, vt_host_error_stage, vt_host_error_value, unknown, last,
+             &iris_media_stats ? iris_media_stats[0] : 0u,
+             &iris_media_stats ? iris_media_stats[1] : 0u,
+             &iris_media_stats ? iris_media_stats[2] : 0u,
+@@ -987,7 +993,8 @@
+             &iris_media_stats ? iris_media_stats[13] : 0u,
+             opd2404_video_last_log,
+             v.core.version[0] ? v.core.version : opd2404_video_text);
+-        if (m > 0 && static_cast<size_t>(m) < size - n) n += m;
++        // Keep the counters if long firmware text truncates the end of the line.
++        if (m > 0) n += static_cast<size_t>(m) < size - n ? m : static_cast<int>(size - n - 1);
+     }
+     return static_cast<unsigned>(n);
+ }
+--- a/kernel/VtHost.cpp
++++ b/kernel/VtHost.cpp
+@@ -3692,8 +3692,8 @@
+         }
+         break;
+     default:
+-        vt_host_unknown = vt_host_unknown + 1;
+-        vt_host_last_unknown = h.type;
++        __atomic_store_n(&vt_host_last_unknown, h.type, __ATOMIC_RELAXED);
++        (void)__atomic_fetch_add(&vt_host_unknown, 1u, __ATOMIC_RELEASE);
+         if (h.flags & FlagRequest) replyStatus(c, h, -12900);
+         break;
+     }

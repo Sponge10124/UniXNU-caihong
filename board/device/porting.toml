@@ -1,0 +1,241 @@
+schema_version = 1
+
+[device]
+name = "caihong"
+soc = "SM8650"
+os_profile = "ipados-27.0.1-24A446"
+summary = "OnePlus Pad Pro OPD2404 的 iPadOS 27.0.1 移植。v475 基于 breezeczz caihong d573282f 和 24A446 接口，记录仅表示源码集成，真机状态待验证。"
+
+[[area]]
+id = "configuration"
+status = "implemented"
+components = ["Sm8550Platform"]
+paths = ["board.toml"]
+inputs = ["OPD2404 与 24A446"]
+configuration = ["目标 SM8650，共用 sm8550 源和 sheng 套件"]
+procedure = ["核对 board 和 ADT 默认值"]
+findings = ["板级目标为 caihong，保留共用组件来源"]
+completion = ["板名、SoC 和系统版本三项相符"]
+limits = ["旧版共用树含其他板型的辅助工具，不能据此选择本机固件"]
+next_action = ["每次生成后校验 porting.toml"]
+
+[[area.evidence]]
+kind = "source"
+reference = "board.toml"
+result = "板级目标为 caihong，保留共用组件来源"
+
+[[area]]
+id = "firmware"
+status = "implemented"
+components = ["ArmDTPlatform", "DarwinBoot"]
+paths = ["dts/caihong.dts"]
+inputs = ["v426 UEFI、OPD2404 DTB 和板级 DTS"]
+configuration = ["双链路 CSOT 面板与本机设备树"]
+procedure = ["生成 24A446 ADT，并核对 BT、触摸和 A750 固件摘要"]
+findings = ["本机设备树与共享 sheng.dts 分开"]
+completion = ["检查引导几何和两条 DSI 链路"]
+limits = ["固件依赖本地已取得的输入"]
+next_action = ["核对 USB 上线与首个显示锁存"]
+
+[[area.evidence]]
+kind = "source"
+reference = "dts/caihong.dts"
+result = "本机设备树与共享 sheng.dts 分开"
+
+[[area]]
+id = "cpu"
+status = "implemented"
+components = ["ArmCpu"]
+paths = ["patches/xnu-12377/scheduler.patch"]
+inputs = ["SM8650 八核和四个 EPSS 域"]
+configuration = ["ArmCpu EDGE、PadCpuFreq 模式 4、TCS2"]
+procedure = ["检查首选核和避让掩码，确认中断启动顺序"]
+findings = ["轮换策略限于性能核集合"]
+completion = ["验证八核在线、热管理及轻重负载切换"]
+limits = ["调频请求值与实际读回需分别观察"]
+next_action = ["对照 cai-smp、cai-ep、cai-ddr 和 cai-mhz"]
+
+[[area.evidence]]
+kind = "source"
+reference = "patches/xnu-12377/scheduler.patch"
+result = "轮换策略限于性能核集合"
+
+[[area]]
+id = "memory"
+status = "implemented"
+components = ["ArmSmmu4K"]
+paths = ["package/board473/ArmSmmu4KLive.c"]
+inputs = ["16 KiB CPU 页与 4 KiB GPU 页表"]
+configuration = ["47 位用户 VA 与 39 位内核 VA，按条件合并 64 KiB 或 2 MiB 映射"]
+procedure = ["对照 Linux 页表夹具和关闭通知"]
+findings = ["连续段计数仅在段首累加"]
+completion = ["确认回收不早于最后一个映射关闭"]
+limits = ["CPU 页与 GPU 页粒度不同"]
+next_action = ["检查 cai-pt 和 cai-pager 的实际增长"]
+
+[[area.evidence]]
+kind = "source"
+reference = "package/board473/ArmSmmu4KLive.c"
+result = "连续段计数仅在段首累加"
+
+[[area]]
+id = "storage"
+status = "implemented"
+components = ["ShengUfs", "RamBlock", "VirtioMmioBlock", "VerifiedRoot", "AppleKeyStoreState"]
+paths = ["package/NativeUfs.cpp"]
+inputs = ["24A446 根卷与现有 Data 身份"]
+configuration = ["保持本机 64 GiB 持久卷和写透设置"]
+procedure = ["复用 DPU 映射时保留原有 UFS 和 Data 布局"]
+findings = ["启用 DPU 页表及回写映射接口"]
+completion = ["Data 身份一致且重启保留设置"]
+limits = ["VirtioMmioBlock 仅作依赖，本次没有改分区"]
+next_action = ["复核现有卷的挂载和正常关机路径"]
+
+[[area.evidence]]
+kind = "source"
+reference = "package/NativeUfs.cpp"
+result = "启用 DPU 页表及回写映射接口"
+
+[[area]]
+id = "display"
+status = "implemented"
+components = ["GopFramebuffer"]
+paths = ["scripts/build-caihong-legacy-display-27.py"]
+inputs = ["379 槽显示接口和两条 DSI 链路"]
+configuration = ["opd2404-dpu-scanout=2，目标 144 Hz"]
+procedure = ["生成 24A446 绑定并引入参考板级 DPU"]
+findings = ["主显示绑定 PadDpuPower、换帧队列和生产者栅栏"]
+completion = ["确认双链路时序、退队和唤醒后显示"]
+limits = ["无法验证系统 YUV 平面偏移，限制直出格式"]
+next_action = ["对照 cai-queue、cai-panel、cai-scan 及 cai-latch"]
+
+[[area.evidence]]
+kind = "source"
+reference = "scripts/build-caihong-legacy-display-27.py"
+result = "主显示绑定 PadDpuPower、换帧队列和生产者栅栏"
+
+[[area]]
+id = "input"
+status = "implemented"
+components = []
+paths = ["package/TouchProbe.cpp"]
+inputs = ["NT36532 及本机 CSOT 固件"]
+configuration = ["保留 24A446 HID 映射，允许笔扩展包"]
+procedure = ["检测异常帧，跟踪释放、重载和休眠"]
+findings = ["触摸恢复路径有次数上限，休眠时不重载"]
+completion = ["测试唤醒、连续拖动、音量键及短按电源键"]
+limits = ["手写笔与键盘需对应配件"]
+next_action = ["按 cai-touch、cai-keys 与 cai-pen 定位"]
+
+[[area.evidence]]
+kind = "source"
+reference = "package/TouchProbe.cpp"
+result = "触摸恢复路径有次数上限，休眠时不重载"
+
+[[area]]
+id = "gpu"
+status = "implemented"
+components = ["Adreno740", "AdrenoFirmware", "AdrenoMetal", "AdrenoPM4"]
+paths = ["package/CaihongGpuProbe.cpp"]
+inputs = ["A750 板级固件、PR39 与 NativeMetal PR82"]
+configuration = ["按实测板级资料的共同频点生成 11 档候选表"]
+procedure = ["核对 HFI 版本并测试缓存一致性"]
+findings = ["频率和带宽表有资格检查及回退路径"]
+completion = ["确认队列持续完成且无错误映射"]
+limits = ["主机模拟未执行平板上的着色器"]
+next_action = ["比较 cai-hfi、cai-dvfs、cai-gbw 和 cai-phase"]
+
+[[area.evidence]]
+kind = "source"
+reference = "package/CaihongGpuProbe.cpp"
+result = "频率和带宽表有资格检查及回退路径"
+
+[[area]]
+id = "network"
+status = "implemented"
+components = []
+paths = ["package/PadWifiRuntime.cpp"]
+inputs = ["WCN7850、板级 PCIe 及 iPadOS 网络栈"]
+configuration = ["限定 DMA 窗口并保留轮询回退"]
+procedure = ["收到有效 MSI 后才切换，观测异常中断"]
+findings = ["有效中断不足时维持现有轮询"]
+completion = ["分别确认 WLAN、网页联网及蓝牙开关"]
+limits = ["注册成功不能证明可连接"]
+next_action = ["核对 cai-msi、WLAN 交接与蓝牙电源请求"]
+
+[[area.evidence]]
+kind = "source"
+reference = "package/PadWifiRuntime.cpp"
+result = "有效中断不足时维持现有轮询"
+
+[[area]]
+id = "audio"
+status = "implemented"
+components = []
+paths = ["hal/ShengAudioPlugIn.c"]
+inputs = ["PadAudioHal 和 24A446 服务"]
+configuration = ["保留 ShengAudio 的安装名与工厂接口"]
+procedure = ["核对 HAL 及内核共享参数"]
+findings = ["板级音频插件沿用 iPadOS 命名"]
+completion = ["确认请求、缓冲回调和扬声器实际出声"]
+limits = ["尚未验证实机播放"]
+next_action = ["比较 cai-audio 的 map、req、sent 和 done"]
+
+[[area.evidence]]
+kind = "source"
+reference = "hal/ShengAudioPlugIn.c"
+result = "板级音频插件沿用 iPadOS 命名"
+
+[[area]]
+id = "power"
+status = "implemented"
+components = []
+paths = ["package/ShengBattery.cpp"]
+inputs = ["ADSP 电池管理、热传感器和背光"]
+configuration = ["保留本机充电策略与温控"]
+procedure = ["换算温度、电流、可用容量并检查亮度调用"]
+findings = ["电池统计使用本机读数，无参考设备序列号"]
+completion = ["核对电量、亮度滑块和睡眠唤醒"]
+limits = ["充电器与手写笔充电控制未切换"]
+next_action = ["检查 cai-gauge、cai-bl 和热管理状态"]
+
+[[area.evidence]]
+kind = "source"
+reference = "package/ShengBattery.cpp"
+result = "电池统计使用本机读数，无参考设备序列号"
+
+[[area]]
+id = "packaging"
+status = "implemented"
+components = ["XnuPrelink"]
+paths = ["configs/opd2404_ipados_defconfig"]
+inputs = ["24A446 kernelcache、板级对象与 v442 Data 种子"]
+configuration = ["固定预链接区域并选择板级配置"]
+procedure = ["比对 v472 闭包并回读 FAT 载荷"]
+findings = ["保留 iPadOS 配置及板级参数"]
+completion = ["镜像校验和载荷摘要相符"]
+limits = ["两处未解析引用及 20 个占位实现仍待验证"]
+next_action = ["核对 boot.json、payload.json 和运行时探针"]
+
+[[area.evidence]]
+kind = "source"
+reference = "configs/opd2404_ipados_defconfig"
+result = "保留 iPadOS 配置及板级参数"
+
+[[area]]
+id = "diagnostics"
+status = "implemented"
+components = []
+paths = ["package/BootDiagExport.c"]
+inputs = ["内核诊断和主机过滤器"]
+configuration = ["按模块保留累计计数"]
+procedure = ["对照显示、GPU、输入和无线阶段"]
+findings = ["提供只读 DPU 和显卡状态"]
+completion = ["能从日志区分直出、超时和回退"]
+limits = ["锁存次数无法单独反映像素是否变化"]
+next_action = ["对单次启动日志运行 v475/rates.py"]
+
+[[area.evidence]]
+kind = "source"
+reference = "package/BootDiagExport.c"
+result = "提供只读 DPU 和显卡状态"

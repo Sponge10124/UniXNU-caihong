@@ -1,0 +1,374 @@
+--- a/osfmk/kern/sched_clutch.c
++++ b/osfmk/kern/sched_clutch.c
+@@ -2143,6 +2124,7 @@
+  * amount of time. Also adjusts the CPU usage based on pending_intervals
+  * which allows ageout of CPU to avoid starvation in highly contended scenarios.
+  */
++uint64_t opd2404_clutch_ageout_stats[3];
+ static void
+ sched_clutch_bucket_group_cpu_adjust(
+ 	sched_clutch_bucket_group_t clutch_bucket_group,
+@@ -2151,6 +2133,7 @@
+ 	sched_clutch_bucket_cpu_data_t old_cpu_data = {};
+ 	sched_clutch_bucket_cpu_data_t new_cpu_data = {};
+ 	uint8_t old_score = (uint8_t)os_atomic_load(&clutch_bucket_group->scbg_interactivity_data.scct_count, relaxed);
++	unsigned adjusted = 0;
+ 	uint64_t min_window = sched_clutch_bucket_group_adjust_threshold / SCHED_CLUTCH_BUCKET_GROUP_ADJUST_RATIO;
+ 	os_atomic_rmw_loop(&clutch_bucket_group->scbg_cpu_data.scbcd_cpu_data_packed, old_cpu_data.scbcd_cpu_data_packed, new_cpu_data.scbcd_cpu_data_packed, relaxed, {
+ 		clutch_cpu_data_t cpu_used = old_cpu_data.cpu_data.scbcd_cpu_used;
+@@ -2165,12 +2148,18 @@
+ 		        cpu_used = cpu_used / SCHED_CLUTCH_BUCKET_GROUP_ADJUST_RATIO;
+ 		        cpu_blocked = cpu_blocked / SCHED_CLUTCH_BUCKET_GROUP_ADJUST_RATIO;
+ 		}
+-		/* Use the shift passed in to ageout the CPU usage */
++		adjusted = cpu_blocked ? 2 : (cpu_used ? 1 : 0);
+ 		sched_clutch_bucket_group_cpu_pending_adjust_pair(&cpu_used, &cpu_blocked, pending_intervals,
+ 		    sched_clutch_bucket_group_interactive_pri, old_score, min_window);
+ 		new_cpu_data.cpu_data.scbcd_cpu_used = cpu_used;
+ 		new_cpu_data.cpu_data.scbcd_cpu_blocked = cpu_blocked;
+ 	});
++	if (pending_intervals) {
++		__atomic_fetch_add(&opd2404_clutch_ageout_stats[0], 1, __ATOMIC_RELAXED);
++		if (adjusted) {
++			__atomic_fetch_add(&opd2404_clutch_ageout_stats[adjusted], 1, __ATOMIC_RELAXED);
++		}
++	}
+ }
+ 
+ /*
+--- a/osfmk/kern/sched_prim.c
++++ b/osfmk/kern/sched_prim.c
+@@ -5219,7 +5219,9 @@
+ 		/*
+ 		 * Look at the preferred cores first.
+ 		 */
+-		int cpuid = lsb_next(preferred_idle_map, pset->cpu_preferred_last_chosen);
++		extern unsigned opd2404_edge_stage;
++		const bool prime = __atomic_load_n(&opd2404_edge_stage, __ATOMIC_ACQUIRE) == 4 && pset->pset_type == PSET_AMP_P;
++		int cpuid = prime && (preferred_idle_map & (1ULL << 7)) ? 7 : lsb_next(preferred_idle_map, pset->cpu_preferred_last_chosen);
+ 		if (cpuid < 0) {
+ 			cpuid = lsb_first(preferred_idle_map);
+ 		}
+@@ -5234,7 +5236,7 @@
+ 		 */
+ 		if (pset->perfcontrol_cpu_migration_bitmask != 0) {
+ 			uint64_t non_avoided_idle_map = idle_map & ~pset->perfcontrol_cpu_migration_bitmask;
+-			cpuid = lsb_next(non_avoided_idle_map, pset->cpu_preferred_last_chosen);
++			cpuid = prime && (non_avoided_idle_map & (1ULL << 7)) ? 7 : lsb_next(non_avoided_idle_map, pset->cpu_preferred_last_chosen);
+ 			if (cpuid < 0) {
+ 				cpuid = lsb_first(non_avoided_idle_map);
+ 			}
+@@ -5248,7 +5250,7 @@
+ 		/*
+ 		 * Fall back to any remaining idle cores if none of the preferred ones and non-avoided ones are available.
+ 		 */
+-		cpuid = lsb_first(idle_map);
++		cpuid = prime && (idle_map & (1ULL << 7)) ? 7 : lsb_first(idle_map);
+ 		if (cpuid >= 0) {
+ 			processor = processor_array[cpuid];
+ 			return processor;
+@@ -7540,6 +7542,7 @@
+  *
+  * Enforce that this only happens *once*. More than once is definitely not OK. rdar://121270513
+  */
++unsigned opd2404_edge_stage;
+ void
+ sched_cpu_init_completed(void)
+ {
+@@ -7549,13 +7552,16 @@
+ 		panic("sched_cpu_init_completed called twice! %d", sched_cpu_init_completed_called);
+ 	}
+ 
++	__atomic_store_n(&opd2404_edge_stage, 1, __ATOMIC_RELEASE);
+ 	if (SCHED(cpu_init_completed) != NULL) {
+ 		SCHED(cpu_init_completed)();
+ 	}
+ 
++	__atomic_store_n(&opd2404_edge_stage, 2, __ATOMIC_RELEASE);
+ 	SCHED(rt_init_completed)();
+ 
+ 	/* Wait for any cpu that is still starting, and enforce that they eventually complete. */
++	__atomic_store_n(&opd2404_edge_stage, 3, __ATOMIC_RELEASE);
+ 	check_all_cpus_are_done_starting(PROCESSOR_FIRST_BOOT);
+ 
+ 	lck_mtx_lock(&cluster_powerdown_lock);
+@@ -7622,6 +7628,33 @@
+ 
+ 	/* Release the +1 pcs_powerdown_suspend_count that we booted up with. */
+ 	resume_cluster_powerdown();
++	__atomic_store_n(&opd2404_edge_stage, 4, __ATOMIC_RELEASE);
+ }
++
++void opd2404_sched_set_pcore_rotation(uint64_t preferred_bitmask, uint64_t migration_bitmask);
++void
++opd2404_sched_set_pcore_rotation(uint64_t preferred_bitmask, uint64_t migration_bitmask)
++{
++	if ((preferred_bitmask & migration_bitmask) != 0) {
++		migration_bitmask &= ~preferred_bitmask;
++	}
++	for (pset_node_t node = sched_boot_pset_node; node != NULL; node = node->node_list) {
++		if (node->pset_type != PSET_AMP_P) {
++			continue;
++		}
++		for (int pset_id = lsb_first(node->pset_map); pset_id >= 0; pset_id = lsb_next(node->pset_map, pset_id)) {
++			processor_set_t pset = pset_array[pset_id];
++			if (pset == PROCESSOR_SET_NULL) {
++				continue;
++			}
++			spl_t s = splsched();
++			pset_lock(pset);
++			pset->perfcontrol_cpu_preferred_bitmask = preferred_bitmask & pset->cpu_bitmask;
++			pset->perfcontrol_cpu_migration_bitmask = migration_bitmask & pset->cpu_bitmask;
++			pset_unlock(pset);
++			splx(s);
++		}
++	}
++}
+ 
+ bool
+--- a/osfmk/kern/thread_group.c
++++ b/osfmk/kern/thread_group.c
+@@ -906,6 +906,151 @@
+ }
+ #endif
+ 
++#define OPD2404_MAX_ISOLATED_TGS 32
++
++static struct {
++	task_t task;
++	struct thread_group *tg;
++} opd2404_isolated_tgs[OPD2404_MAX_ISOLATED_TGS];
++static uint32_t opd2404_isolated_tg_active;
++static uint32_t opd2404_isolated_tg_spin;
++
++uint64_t opd2404_conn_tg_count;
++char opd2404_conn_tg_names[256];
++static uint32_t opd2404_conn_tg_names_len;
++
++struct thread_group *
++opd2404_task_get_isolated_thread_group(task_t task)
++{
++	if (task == TASK_NULL || __atomic_load_n(&opd2404_isolated_tg_active, __ATOMIC_ACQUIRE) == 0) {
++		return NULL;
++	}
++	for (uint32_t i = 0; i < OPD2404_MAX_ISOLATED_TGS; i++) {
++		if (__atomic_load_n(&opd2404_isolated_tgs[i].task, __ATOMIC_ACQUIRE) == task) {
++			struct thread_group *tg = __atomic_load_n(&opd2404_isolated_tgs[i].tg, __ATOMIC_ACQUIRE);
++			if (tg != NULL && __atomic_load_n(&opd2404_isolated_tgs[i].task, __ATOMIC_ACQUIRE) == task) {
++				return tg;
++			}
++		}
++	}
++	return NULL;
++}
++
++void
++opd2404_task_release_isolated_thread_group(task_t task)
++{
++	if (task == TASK_NULL || __atomic_load_n(&opd2404_isolated_tg_active, __ATOMIC_ACQUIRE) == 0) {
++		return;
++	}
++	struct thread_group *to_release = NULL;
++	spl_t s = splsched();
++	while (__atomic_exchange_n(&opd2404_isolated_tg_spin, 1u, __ATOMIC_ACQUIRE) != 0) {
++		__builtin_arm_yield();
++	}
++	for (uint32_t i = 0; i < OPD2404_MAX_ISOLATED_TGS; i++) {
++		if (opd2404_isolated_tgs[i].task == task) {
++			to_release = opd2404_isolated_tgs[i].tg;
++			__atomic_store_n(&opd2404_isolated_tgs[i].task, TASK_NULL, __ATOMIC_RELEASE);
++			__atomic_store_n(&opd2404_isolated_tgs[i].tg, NULL, __ATOMIC_RELEASE);
++			__atomic_sub_fetch(&opd2404_isolated_tg_active, 1u, __ATOMIC_RELEASE);
++			break;
++		}
++	}
++	__atomic_store_n(&opd2404_isolated_tg_spin, 0u, __ATOMIC_RELEASE);
++	splx(s);
++	if (to_release != NULL) {
++		thread_group_release(to_release);
++	}
++}
++
++void
++opd2404_task_isolate_thread_group(task_t task, const char *name)
++{
++	if (task == TASK_NULL || name == NULL) {
++		return;
++	}
++	struct thread_group *existing = opd2404_task_get_isolated_thread_group(task);
++	if (existing != NULL) {
++		thread_group_set_name(existing, name);
++		return;
++	}
++	struct thread_group *tg = thread_group_create_and_retain(
++	    THREAD_GROUP_FLAGS_DEFAULT | THREAD_GROUP_FLAGS_STRICT_TIMERS);
++	if (tg == NULL) {
++		return;
++	}
++	thread_group_set_name(tg, name);
++
++	bool installed = false;
++	task_lock(task);
++	spl_t s = splsched();
++	while (__atomic_exchange_n(&opd2404_isolated_tg_spin, 1u, __ATOMIC_ACQUIRE) != 0) {
++		__builtin_arm_yield();
++	}
++	for (uint32_t i = 0; i < OPD2404_MAX_ISOLATED_TGS; i++) {
++		if (opd2404_isolated_tgs[i].task == task) {
++			goto already_set;
++		}
++	}
++	for (uint32_t i = 0; i < OPD2404_MAX_ISOLATED_TGS; i++) {
++		if (opd2404_isolated_tgs[i].task == TASK_NULL) {
++			__atomic_store_n(&opd2404_isolated_tgs[i].tg, tg, __ATOMIC_RELEASE);
++			__atomic_store_n(&opd2404_isolated_tgs[i].task, task, __ATOMIC_RELEASE);
++			__atomic_add_fetch(&opd2404_isolated_tg_active, 1u, __ATOMIC_RELEASE);
++			installed = true;
++			break;
++		}
++	}
++already_set:
++	__atomic_store_n(&opd2404_isolated_tg_spin, 0u, __ATOMIC_RELEASE);
++	splx(s);
++	if (!installed) {
++		task_unlock(task);
++		thread_group_release(tg);
++		return;
++	}
++
++	thread_t thread;
++	queue_iterate(&task->threads, thread, thread_t, task_threads) {
++		spl_t ts = splsched();
++		thread_lock(thread);
++		struct thread_group *old_tg = thread->thread_group;
++		struct thread_group *resolved_tg = NULL;
++		if (thread_compute_resolved_thread_group(thread, &resolved_tg)) {
++			if ((thread->state & (TH_RUN | TH_IDLE)) != TH_RUN) {
++				thread->thread_group = resolved_tg;
++				thread_mark_thread_group_hierarchy_resolved(thread);
++			} else if (thread == current_thread()) {
++				thread_set_resolved_thread_group(thread, old_tg, resolved_tg, true);
++			} else if (thread_run_queue_remove(thread)) {
++				thread_set_resolved_thread_group(thread, old_tg, resolved_tg, false);
++				thread_run_queue_reinsert(thread, SCHED_TAILQ);
++			} else {
++#if CONFIG_PREADOPT_TG
++				thread_set_reevaluate_tg_hierarchy_locked(thread);
++#else
++				thread->thread_group = resolved_tg;
++#endif
++			}
++		}
++		thread_unlock(thread);
++		splx(ts);
++	}
++	task_unlock(task);
++
++	__atomic_fetch_add(&opd2404_conn_tg_count, 1, __ATOMIC_RELAXED);
++	const size_t nlen = strlen(name);
++	uint32_t pos = __atomic_load_n(&opd2404_conn_tg_names_len, __ATOMIC_RELAXED);
++	if (pos + nlen + 2 < sizeof(opd2404_conn_tg_names)) {
++		uint32_t next = pos + (uint32_t)nlen + (pos ? 1u : 0u);
++		if (__atomic_compare_exchange_n(&opd2404_conn_tg_names_len, &pos, next, false, __ATOMIC_ACQ_REL, __ATOMIC_RELAXED)) {
++			if (pos) opd2404_conn_tg_names[pos++] = ',';
++			memcpy(opd2404_conn_tg_names + pos, name, nlen);
++			opd2404_conn_tg_names[pos + nlen] = '\0';
++		}
++	}
++}
++
+ #if CONFIG_PREADOPT_TG
+ /*
+  * The thread being passed can be the current thread and it can also be another
+--- a/osfmk/kern/task.c
++++ b/osfmk/kern/task.c
+@@ -2172,6 +2172,10 @@
+ #if CONFIG_COALITIONS
+ 	task_release_coalitions(task);
+ #endif /* CONFIG_COALITIONS */
++#if CONFIG_THREAD_GROUPS
++	extern void opd2404_task_release_isolated_thread_group(task_t task);
++	opd2404_task_release_isolated_thread_group(task);
++#endif /* CONFIG_THREAD_GROUPS */
+ 
+ 	bzero(task->coalition, sizeof(task->coalition));
+ 
+--- a/osfmk/kern/coalition.c
++++ b/osfmk/kern/coalition.c
+@@ -1725,6 +1725,13 @@
+ struct thread_group *
+ task_coalition_get_thread_group(task_t task)
+ {
++#if CONFIG_THREAD_GROUPS
++	extern struct thread_group *opd2404_task_get_isolated_thread_group(task_t task);
++	struct thread_group *isolated_tg = opd2404_task_get_isolated_thread_group(task);
++	if (isolated_tg != NULL) {
++		return isolated_tg;
++	}
++#endif /* CONFIG_THREAD_GROUPS */
+ 	coalition_t coal = task->coalition[COALITION_TYPE_JETSAM];
+ 	/* return system thread group for non-jetsam coalitions */
+ 	if (coal == COALITION_NULL) {
+--- a/bsd/kern/kern_exec.c
++++ b/bsd/kern/kern_exec.c
+@@ -474,6 +474,32 @@
+  * in the same fashion as the stack_guard and malloc_entropy keys.
+  */
+ #define EXECUTABLE_KEY "executable_path="
++
++extern void opd2404_task_isolate_thread_group(task_t task, const char *name);
++
++static const char *
++opd2404_connectivity_tg_exec_name(const char *path)
++{
++	if (path == NULL) {
++		return NULL;
++	}
++	const char *base = path;
++	for (const char *p = path; *p != '\0'; p++) {
++		if (*p == '/') {
++			base = p + 1;
++		}
++	}
++	static const char *const kNames[] = {
++		"airportd", "wifid", "bluetoothd", "sharingd",
++		"wifip2pd", "mDNSResponder", "configd", "coreaudiod",
++	};
++	for (size_t i = 0; i < sizeof(kNames) / sizeof(kNames[0]); i++) {
++		if (strcmp(base, kNames[i]) == 0) {
++			return kNames[i];
++		}
++	}
++	return NULL;
++}
+ 
+ /*
+  * exec_save_path
+@@ -5521,6 +5547,13 @@
+ 		    psa->psa_darwin_role, &port_actions);
+ 	}
+ 
++	if (error == 0 && imgp->ip_new_thread != THREAD_NULL) {
++		const char *conn_tg = opd2404_connectivity_tg_exec_name(p->p_name);
++		if (conn_tg != NULL) {
++			opd2404_task_isolate_thread_group(get_threadtask(imgp->ip_new_thread), conn_tg);
++		}
++	}
++
+ 	/* Transfer the turnstile watchport boost to new task if in exec */
+ 	if (error == 0 && !spawn_no_exec) {
+ 		task_transfer_turnstile_watchports(old_task, new_task, imgp->ip_new_thread);
+@@ -6374,6 +6407,13 @@
+ 		/* Clear the initial wait on the thread transferring watchports */
+ 		if (imgp->ip_new_thread) {
+ 			task_clear_return_wait(get_threadtask(imgp->ip_new_thread), TCRW_CLEAR_INITIAL_WAIT);
++		}
++
++		if (!error && imgp->ip_new_thread != THREAD_NULL) {
++			const char *conn_tg = opd2404_connectivity_tg_exec_name(p->p_name);
++			if (conn_tg != NULL) {
++				opd2404_task_isolate_thread_group(get_threadtask(imgp->ip_new_thread), conn_tg);
++			}
+ 		}
+ 
+ 		/* Transfer the watchport boost to new task */

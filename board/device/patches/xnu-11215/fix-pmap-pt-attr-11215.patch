@@ -1,0 +1,15 @@
+diff --git a/osfmk/arm/pmap/pmap.c b/osfmk/arm/pmap/pmap.c
+--- a/osfmk/arm/pmap/pmap.c
++++ b/osfmk/arm/pmap/pmap.c
+@@ -345,10 +345,9 @@
+ 	.pta_page_size  = 4096,
+ 	.pta_pagezero_size = 4096,
+ 	.pta_page_shift = 12,
+-	.pta_va_valid_mask = ARM_PTE_REGION_MASK(T0SZ_USER),
+ };
+ const struct page_table_attr * const native_user_pt_attr = &pmap_pt_attr_4k_user;
+-_Static_assert((ARM_PTE_REGION_MASK(T0SZ_USER) >> ARM_4K_TT_L0_SHIFT) + 1 == PMAP_ROOT_ALLOC_SIZE / sizeof(tt_entry_t),
++_Static_assert((((1ULL << (64 - (T0SZ_USER))) - 1) >> ARM_4K_TT_L0_SHIFT) + 1 == PMAP_ROOT_ALLOC_SIZE / sizeof(tt_entry_t),
+     "the user L0 root must fit the root allocation size");
+ 
+ static inline uint64_t

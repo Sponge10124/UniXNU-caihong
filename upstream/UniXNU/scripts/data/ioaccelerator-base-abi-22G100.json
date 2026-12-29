@@ -1,0 +1,20 @@
+{
+  "kernelcache_sha256": "d17ee95c8785810f0cb1515f194d5480ce9d9d3f73ec4597fecdc66500b988c6",
+  "collection_slide": "0x1f000000000",
+  "metaclass": "0xfffffe000b2af4f0",
+  "instance_bytes": 136,
+  "virtual_entries": 168,
+  "operational_overrides": [],
+  "metadata_overrides": [
+    0,
+    1,
+    7
+  ],
+  "protected_compatible_constructor_aliases": [
+    "0xfffffe000a2ecd50",
+    "0xfffffe000a2ecd84"
+  ],
+  "nondeleting_destructor": "0xfffffe000a2ecdb8",
+  "get_meta_class": "0xfffffe000a2ece24",
+  "evidence": "22G100 IOGPUFamily: IOAcceleratorES::gMetaClass 0xfffffe000b2af4f0 size 0x88, vtable 0xfffffe0008036b98 (+0x10 = 0xfffffe0008036ba8, 168 slots), C2 0xfffffe000a2ecd50/0xfffffe000a2ecd84, D2 0xfffffe000a2ecdb8."
+}

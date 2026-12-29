@@ -1,0 +1,48 @@
+--- a/AudioMicControl.c
++++ b/AudioMicControl.c
+@@ -542,12 +542,27 @@
+     const int current = writesSources(o,a);
+     if (current || (micSelector(o,a) && s == kAudioSelectorControlPropertyAvailableItems) ||
+         (micScope(o,a) && s == 'ssc#')) {
++        // A HAL activation probe may request only the leading UInt32.
++        // Keep the advertised array size and all selected sources intact.
++        // Copy a whole-item prefix exactly as for streams and control lists.
++        const UInt32 capacity = inDataSize / sizeof(UInt32);
++        *outDataSize = 0;
++        if (!capacity || !outData) return kAudioHardwareBadPropertySizeError;
+         pthread_mutex_lock(&gSourceLock);
+-        const UInt32 bytes = (current ? gSourceCount : kMicChannels) * sizeof(UInt32);
+-        if (inDataSize >= bytes) memcpy(outData, current ? gSources : kSources, bytes);
++        const UInt32 available = current ? gSourceCount : kMicChannels;
++        const UInt32 count = capacity < available ? capacity : available;
++        const UInt32 bytes = count * sizeof(UInt32);
++        memcpy(outData, current ? gSources : kSources, bytes);
+         pthread_mutex_unlock(&gSourceLock);
+-        if (inDataSize < bytes) return kAudioHardwareBadPropertySizeError;
+         *outDataSize = bytes;
++        if (count < available) {
++            static atomic_uint seen;
++            const unsigned bit = 1u << ((o == kMicSource ? 2u : 0u) + (current ? 1u : 0u));
++            if (!(atomic_fetch_or_explicit(&seen, bit, memory_order_relaxed) & bit))
++                os_log(OS_LOG_DEFAULT, "opd-mic-read: object=%{public}u selector=%{public}u capacity=%{public}u returned=%{public}u total=%{public}u",
++                       (unsigned)o,(unsigned)s,(unsigned)inDataSize,(unsigned)bytes,
++                       (unsigned)(available * sizeof(UInt32)));
++        }
+         return 0;
+     }
+     if (o == kMicDevice && a->mScope == kAudioObjectPropertyScopeGlobal && !a->mElement) {
+@@ -808,6 +823,14 @@
+                                 const void *q, UInt32 inDataSize, UInt32 *outDataSize, void *outData) {
+     (void)d; (void)pid;
+     const OSStatus r = propertyData(o, a, qs, q, inDataSize, outDataSize, outData);
++    if (r == kAudioHardwareBadPropertySizeError &&
++        (o == kMicSource || o == kInStream || o == kMicDevice)) {
++        // Bound cold-start diagnostics. No caller, audio, qualifier or item data.
++        static atomic_uint failures;
++        if (atomic_fetch_add_explicit(&failures, 1u, memory_order_relaxed) < 8u)
++            os_log(OS_LOG_DEFAULT, "opd-mic-size: object=%{public}u selector=%{public}u capacity=%{public}u qualifier=%{public}u",
++                   (unsigned)o,(unsigned)a->mSelector,(unsigned)inDataSize,(unsigned)qs);
++    }
+     trace(o, a, 0, r);
+     return r;
+ }

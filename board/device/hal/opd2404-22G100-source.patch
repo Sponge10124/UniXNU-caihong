@@ -1,0 +1,186 @@
+--- a/AudioJ720.c
++++ b/AudioJ720.c
+@@ -42,7 +42,8 @@
+     kMute = 13,
+     kDpMute = 14,
+     kHphMute = 15,
+-    kMaxObject = 15,
++    kMicSource = 16,
++    kMaxObject = kMicSource,
+ };
+ 
+ #define kDeviceUID "Speaker"
+@@ -99,6 +100,31 @@
+     return id == kMicDevice && a->mScope == kAudioObjectPropertyScopeInput &&
+            a->mElement == kAudioObjectPropertyElementMain;
+ }
++// HAL derives the device data-source property from a selector control.
++// Keep both entry points on one map. The control has global properties
++// and declares the device input/main scope through its own metadata.
++static int micSelector(AudioObjectID o, const AudioObjectPropertyAddress *a) {
++    return o == kMicSource && a->mScope == kAudioObjectPropertyScopeGlobal &&
++           a->mElement == kAudioObjectPropertyElementMain;
++}
++static int writesSources(AudioObjectID o, const AudioObjectPropertyAddress *a) {
++    return (micSelector(o,a) && a->mSelector == kAudioSelectorControlPropertyCurrentItem) ||
++           (micScope(o,a) && a->mSelector == 'ssrc');
++}
++// A qualified owned-objects query requests only the given classes and
++// their subclasses. A stream returned before the selector is not a control.
++static int micClassMatches(AudioObjectID child, const void *q, UInt32 qs) {
++    for (UInt32 i=0; i<qs; i+=sizeof(AudioClassID)) {
++        AudioClassID klass;
++        memcpy(&klass,(const UInt8 *)q+i,sizeof klass);
++        if (klass == kAudioObjectClassID ||
++            (child == kInStream && klass == kAudioStreamClassID) ||
++            (child == kMicSource && (klass == kAudioControlClassID ||
++             klass == kAudioSelectorControlClassID || klass == kAudioDataSourceControlClassID)))
++            return 1;
++    }
++    return 0;
++}
+ static OSStatus setSources(const void *data, UInt32 size) {
+     if (!data || !size || size > sizeof(gSources) || size % sizeof(UInt32))
+         return kAudioHardwareBadPropertySizeError;
+@@ -121,8 +147,12 @@
+         atomic_store(&gMicMap, bits);
+     }
+     pthread_mutex_unlock(&gSourceLock);
++    if (changed) os_log(OS_LOG_DEFAULT, "opd-mic-source: selected=%u", (unsigned)n);
+     if (changed && gHost) {
+         AudioObjectPropertyAddress a = {'ssrc',kAudioObjectPropertyScopeInput,kAudioObjectPropertyElementMain};
++        AudioObjectPropertyAddress c = {kAudioSelectorControlPropertyCurrentItem,
++            kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain};
++        gHost->PropertiesChanged(gHost, kMicSource, 1, &c);
+         gHost->PropertiesChanged(gHost, kMicDevice, 1, &a);
+     }
+     return 0;
+@@ -321,7 +351,7 @@
+ 
+ static OSStatus IsPropertySettable(AudioServerPlugInDriverRef d, AudioObjectID o, pid_t pid, const AudioObjectPropertyAddress *a, Boolean *out) {
+     (void)d; (void)pid;
+-    *out = (micScope(o, a) && a->mSelector == 'ssrc') ||
++    *out = writesSources(o,a) ||
+            ((o == kVolume || o == kDpVolume || o == kHphVolume) && (a->mSelector == kAudioLevelControlPropertyScalarValue || a->mSelector == kAudioLevelControlPropertyDecibelValue)) ||
+            ((o == kMute || o == kDpMute || o == kHphMute) && a->mSelector == kAudioBooleanControlPropertyValue) ||
+            ((o == kOutStream || o == kInStream || o == kDpOutStream || o == kHphOutStream) &&
+@@ -339,7 +369,7 @@
+ static Float32 gainFor(Float32 vol) { return vol <= 0.0f ? 0.0f : powf(10.0f, toDb(vol) / 20.0f); }
+ 
+ static OSStatus setProperty(AudioObjectID o, const AudioObjectPropertyAddress *a, UInt32 size, const void *data) {
+-    if (micScope(o, a) && a->mSelector == 'ssrc') return setSources(data, size);
++    if (writesSources(o,a)) return setSources(data, size);
+     if ((o == kVolume || o == kDpVolume || o == kHphVolume) && size >= sizeof(Float32)) {
+         if (!data) return kAudioHardwareIllegalOperationError;
+         Float32 v = *(const Float32 *)data;
+@@ -381,6 +411,23 @@
+     }
+     if ((o == kOutStream || o == kInStream || o == kDpOutStream || o == kHphOutStream) &&
+         (a->mSelector == kAudioStreamPropertyVirtualFormat || a->mSelector == kAudioStreamPropertyPhysicalFormat)) {
++        if (o == kInStream) {
++            // The capture ring presents native interleaved Float32 PCM only.
++            // Fully occupied 32-bit lanes have no alignment/padding choice.
++            AudioStreamBasicDescription req;
++            if (!data || size < sizeof req) return kAudioHardwareBadPropertySizeError;
++            memcpy(&req, data, sizeof req);
++            const AudioStreamBasicDescription have = format(kMicChannels);
++            const UInt32 ignored = kAudioFormatFlagIsPacked | kAudioFormatFlagIsAlignedHigh |
++                                   kAudioFormatFlagIsNonMixable;
++            return req.mSampleRate == have.mSampleRate && req.mFormatID == have.mFormatID &&
++                   !((req.mFormatFlags ^ have.mFormatFlags) & ~ignored) &&
++                   req.mBytesPerPacket == have.mBytesPerPacket &&
++                   req.mFramesPerPacket == have.mFramesPerPacket &&
++                   req.mBytesPerFrame == have.mBytesPerFrame &&
++                   req.mChannelsPerFrame == have.mChannelsPerFrame &&
++                   req.mBitsPerChannel == have.mBitsPerChannel ? 0 : kAudioDeviceUnsupportedFormatError;
++        }
+         const AudioStreamBasicDescription *f = data;
+         const UInt32 wantCh = streamWidth(o);
+         return size >= sizeof *f && f->mSampleRate == kRate && f->mChannelsPerFrame == wantCh ? 0 : kAudioDeviceUnsupportedFormatError;
+@@ -409,6 +456,10 @@
+ 
+ static OSStatus GetPropertyDataSize(AudioServerPlugInDriverRef d, AudioObjectID o, pid_t pid, const AudioObjectPropertyAddress *a,
+                                     UInt32 qs, const void *q, UInt32 *size) {
++    if (micSelector(o,a) && a->mSelector == kAudioSelectorControlPropertyItemName) {
++        *size = sizeof(CFStringRef);
++        return 0;
++    }
+     if (o == kMicDevice && a->mScope == kAudioObjectPropertyScopeGlobal && !a->mElement && a->mSelector == 'MCCs') {
+         *size = sizeof(CFDictionaryRef);
+         return 0;
+@@ -436,6 +487,7 @@
+     } else if (o == kMicDevice) {
+         if (scope != kAudioObjectPropertyScopeOutput) {
+             list[n++] = kInStream;
++            list[n++] = kMicSource;
+         }
+     } else if (o == kDpDevice) {
+         if (scope != kAudioObjectPropertyScopeInput) {
+@@ -464,10 +516,35 @@
+ static OSStatus propertyData(AudioObjectID o, const AudioObjectPropertyAddress *a, UInt32 qs, const void *q, UInt32 inDataSize,
+                              UInt32 *outDataSize, void *outData) {
+     const AudioObjectPropertySelector s = a->mSelector;
+-    if (micScope(o, a) && (s == 'ssrc' || s == 'ssc#')) {
++    if (micSelector(o,a)) {
++        switch (s) {
++        case kAudioObjectPropertyBaseClass: REPLY(AudioClassID, kAudioSelectorControlClassID);
++        case kAudioObjectPropertyClass: REPLY(AudioClassID, kAudioDataSourceControlClassID);
++        case kAudioObjectPropertyOwner: REPLY(AudioObjectID, kMicDevice);
++        case kAudioObjectPropertyName: REPLY_STR("Microphone Source");
++        case kAudioObjectPropertyOwnedObjects: *outDataSize = 0; return 0;
++        case kAudioControlPropertyScope: REPLY(AudioObjectPropertyScope, kAudioObjectPropertyScopeInput);
++        case kAudioControlPropertyElement: REPLY(AudioObjectPropertyElement, kAudioObjectPropertyElementMain);
++        case kAudioSelectorControlPropertyItemName: {
++            if (!q || qs != sizeof(UInt32)) return kAudioHardwareBadPropertySizeError;
++            UInt32 item;
++            memcpy(&item, q, sizeof item);
++            switch (item) {
++            case 'imic': REPLY_STR("Internal");
++            case 'smic': REPLY_STR("Secondary");
++            case 'fmic': REPLY_STR("Front");
++            case 'lmic': REPLY_STR("Left");
++            default: return kAudioHardwareIllegalOperationError;
++            }
++        }
++        }
++    }
++    const int current = writesSources(o,a);
++    if (current || (micSelector(o,a) && s == kAudioSelectorControlPropertyAvailableItems) ||
++        (micScope(o,a) && s == 'ssc#')) {
+         pthread_mutex_lock(&gSourceLock);
+-        const UInt32 bytes = (s == 'ssrc' ? gSourceCount : kMicChannels) * sizeof(UInt32);
+-        if (inDataSize >= bytes) memcpy(outData, s == 'ssrc' ? gSources : kSources, bytes);
++        const UInt32 bytes = (current ? gSourceCount : kMicChannels) * sizeof(UInt32);
++        if (inDataSize >= bytes) memcpy(outData, current ? gSources : kSources, bytes);
+         pthread_mutex_unlock(&gSourceLock);
+         if (inDataSize < bytes) return kAudioHardwareBadPropertySizeError;
+         *outDataSize = bytes;
+@@ -500,6 +577,7 @@
+         return 0;
+     }
+     switch (o) {
++    case kMicSource: return kAudioHardwareUnknownPropertyError;
+     case kPlugIn:
+         switch (s) {
+         case kAudioObjectPropertyBaseClass: REPLY(AudioClassID, kAudioObjectClassID);
+@@ -628,8 +706,11 @@
+         case kAudioObjectPropertyControlList: {
+             AudioObjectID list[4];
+             UInt32 n = objects(o, a->mScope, list), out = 0;
++            const int filter = (o == kMicDevice && s == kAudioObjectPropertyOwnedObjects && qs);
++            if (filter && (!q || qs % sizeof(AudioClassID))) return kAudioHardwareBadPropertySizeError;
+             for (UInt32 i = 0; i < n; ++i) {
+-                const int isCtrl = (list[i] == kVolume || list[i] == kMute ||
++                if (filter && !micClassMatches(list[i],q,qs)) continue;
++                const int isCtrl = (list[i] == kMicSource || list[i] == kVolume || list[i] == kMute ||
+                                     list[i] == kDpVolume || list[i] == kDpMute ||
+                                     list[i] == kHphVolume || list[i] == kHphMute);
+                 if (s == kAudioDevicePropertyStreams && isCtrl) continue;
+@@ -753,6 +834,7 @@
+             else {
+                 gMicLocalAnchor = __atomic_load_n(&gControl->in_anchor_host, __ATOMIC_ACQUIRE);
+                 gMicZeroSeed++;
++                os_log(OS_LOG_DEFAULT, "opd-mic-source: started=1 channels=%u", (unsigned)kMicChannels);
+             }
+         }
+         if (!r) gMicIoUsers++;

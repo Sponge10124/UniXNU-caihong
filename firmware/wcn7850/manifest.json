@@ -1,0 +1,30 @@
+{
+  "group": "wcn7850",
+  "device": "OPD2404",
+  "files": [
+    {
+      "path": "wcn7850/amss.bin",
+      "bytes": 6352960,
+      "sha256": "09e0cf01d291d83881a059ebc52b548837050f0be572a361bf5ac7cf93a78cc8",
+      "description": "WCN7850 Wi-Fi firmware (amss.bin)"
+    },
+    {
+      "path": "wcn7850/bdwlan.elf",
+      "bytes": 88860,
+      "sha256": "234d4007e2f8d77fc102c4ddbfb779bd1e980704848e6af033a174bff3f0f9bc",
+      "description": "WCN7850 Wi-Fi firmware (bdwlan.elf)"
+    },
+    {
+      "path": "wcn7850/m3.bin",
+      "bytes": 299660,
+      "sha256": "7ceba57bbcba2db76bf50e1d26432c4370221f27b6842bf98cba936d8336d3c6",
+      "description": "WCN7850 Wi-Fi firmware (m3.bin)"
+    },
+    {
+      "path": "wcn7850/regdb.bin",
+      "bytes": 24278,
+      "sha256": "b16bf3cd845604f74054c929ad75bd6e204f08396991097716f1145498315362",
+      "description": "WCN7850 Wi-Fi firmware (regdb.bin)"
+    }
+  ]
+}

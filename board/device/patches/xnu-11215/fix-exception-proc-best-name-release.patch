@@ -1,0 +1,14 @@
+diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
+index 2adbd38..60f696e 100644
+--- a/osfmk/kern/exception.c
++++ b/osfmk/kern/exception.c
+@@ -924,6 +924,9 @@ struct sheng_exc_record {char name[20]; uint32_t pid, type, esr, frames; uint64_
+ struct sheng_exc_record sheng_exc_ring[4];
+ volatile uint32_t sheng_exc_count;
+ #ifdef MACH_BSD
++#if !(DEVELOPMENT || DEBUG)
++	extern char *proc_best_name(void *);
++#endif
+ 	/* Processes whose exceptions are dumped: launchd, plus the comma-separated names in exc-name. */
+ 	char sheng_exc_names[96] = "backboardd,chronod,liveactivitiesd";
+ 	PE_parse_boot_argn("exc-name", sheng_exc_names, sizeof(sheng_exc_names));

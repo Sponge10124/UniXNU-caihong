@@ -1,0 +1,127 @@
+--- a/PadIrisVideoProbe.cpp
++++ b/PadIrisVideoProbe.cpp
+@@ -212,7 +212,15 @@
+                 page->complete(); page->release(); return 1;
+             }
+             if (initial) progress(25);
+-            memset(virt, 0, size);
++            // Establish each descriptor with a naturally aligned store through
++            // the same volatile view used by the live walker. Do not silently
++            // retry or overwrite a dirty page after it has been handed out.
++            if (initial) {
++                auto *words = static_cast<volatile uint64_t *>(virt);
++                for (size_t j = 0; j < size / sizeof(*words); ++j) words[j] = 0;
++            } else {
++                memset(virt, 0, size);
++            }
+             cleanToPoc(virt, size);
+             if (initial) {
+                 self->owner = page;
+@@ -830,6 +838,28 @@
+ 
+ extern "C" void opd_iris_root_progress(unsigned step) { progress(step); }
+ 
++// Only the probe worker creates this domain. Read diagnostics atomically
++// because USB reports can be requested while preparation is in progress.
++static int rootResults[7] = {-1, -1, -1, -1, -1, -1, -1};
++extern "C" void opd_iris_root_record(unsigned field, int value)
++{
++    if (field < 7) __atomic_store_n(&rootResults[field], value, __ATOMIC_RELEASE);
++}
++static int rootResult(unsigned field) { return __atomic_load_n(&rootResults[field], __ATOMIC_ACQUIRE); }
++
++extern "C" int opd_iris_root_owner(const ArmSmmu4KTablePages *provider,
++                                   const ArmSmmu4KLiveVisibility *visibility,
++                                   uint64_t physical, volatile uint64_t *page)
++{
++    const TablePages &t = v.tables;
++    return provider == &t.provider && provider->cookie == &t &&
++           visibility == &v.visibility && visibility->cookie == &t &&
++           visibility->publish_table_page == publishTable &&
++           t.count == 1 && t.pages == t.initial && t.owner && t.owner == t.pages[0].memory &&
++           t.firstPA == physical && physical == t.pages[0].physical &&
++           reinterpret_cast<volatile uint64_t *>(t.firstVA) == page && t.pages[0].mapping == page;
++}
++
+ bool QcomIrisDeviceReady(void) { return __atomic_load_n(&v.ready, __ATOMIC_ACQUIRE); }
+ IOLock *QcomIrisDeviceLock(void) { return v.lock; }
+ struct qcom_iris_core *QcomIrisDeviceCore(void) { return QcomIrisDeviceReady() ? &v.core : nullptr; }
+@@ -924,6 +954,9 @@
+           __atomic_load_n(&initStep, __ATOMIC_ACQUIRE), __atomic_load_n(&pendingClients, __ATOMIC_ACQUIRE),
+           (int)usbState(0), usbState(19), usbState(11), usbState(12), usbState(13), usbState(44));
+     const uint32_t p = __atomic_load_n(&startPhase, __ATOMIC_ACQUIRE);
++    IOLog("cai-iris-root: prep=%d audit=%d pub=%d status=%d initial=%d after=%d owner=%d\n",
++          rootResult(0), rootResult(1), rootResult(2), rootResult(3),
++          rootResult(4), rootResult(5), rootResult(6));
+     const uint32_t bank = (uint32_t)opd2404_video_stats[2] & 0xffu;
+     const uint32_t asid = ((uint32_t)opd2404_video_stats[2] >> 8) & 0xffu;
+     const uint32_t oas  = ((uint32_t)opd2404_video_stats[2] >> 24) & 0xffu;
+--- a/src/IrisMmu.c
++++ b/src/IrisMmu.c
+@@ -10,6 +10,22 @@
+ #define ROOT_PROGRESS(n) ((void)0)
+ #endif
+ 
++#if defined(KERNEL) || defined(OPD_IRIS_ROOT_TEST)
++extern void opd_iris_root_record(unsigned field, int value);
++extern int opd_iris_root_owner(const ArmSmmu4KTablePages *, const ArmSmmu4KLiveVisibility *,
++                               uint64_t, volatile uint64_t *);
++#define ROOT_RESULT(n, value) opd_iris_root_record(n, (int)(value))
++#else
++#define ROOT_RESULT(n, value) ((void)(value))
++#endif
++
++static int root_entries(const volatile uint64_t *page)
++{
++    int count = 0;
++    for (unsigned i = 0; i < 512; ++i) if (page[i]) ++count;
++    return count;
++}
++
+ static const ArmSmmu4KRange attributes = {0, 0, 0, ArmSmmu4KRead | ArmSmmu4KWrite, 1, 3};
+ 
+ static int status_errno(ArmSmmu4KStatus s)
+@@ -59,14 +75,41 @@
+     volatile uint64_t *mapping = NULL;
+     if (pages->allocate(pages->cookie, &root, &mapping)) return -ENOMEM;
+     ROOT_PROGRESS(261);
++    int owner = mapping && !((uintptr_t)mapping & 4095) && pages->find &&
++                pages->find(pages->cookie, root) == mapping;
++#if defined(KERNEL) || defined(OPD_IRIS_ROOT_TEST)
++    if (owner) owner = opd_iris_root_owner(pages, visibility, root, mapping);
++#endif
++    ROOT_RESULT(6, owner);
++    if (!owner) {
++        m->last_status = ArmSmmu4KStateMismatch;
++        m->poisoned = true;
++        ROOT_RESULT(3, m->last_status);
++        return status_errno(m->last_status);
++    }
++    const int initial = root_entries(mapping);
++    ROOT_RESULT(4, initial);
+     m->arena = (ArmSmmu4KLiveArena){{32, output_bits, root, 0xffb00000ULL / 4096}, 0, 0xffb00000ULL, 0, pages, NULL, 0};
+     ROOT_PROGRESS(262);
+     ArmSmmu4KStatus s = ArmSmmu4KLivePrepare(&m->arena, &m->state);
++    ROOT_RESULT(0, s);
+     ROOT_PROGRESS(263);
+     ArmSmmu4KLiveResult audit;
+-    if (s == ArmSmmu4KSuccess) s = ArmSmmu4KLiveAudit(&m->arena, &m->state, NULL, 0, &audit);
++    if (s == ArmSmmu4KSuccess) {
++        s = ArmSmmu4KLiveAudit(&m->arena, &m->state, NULL, 0, &audit);
++        ROOT_RESULT(1, s);
++    }
+     ROOT_PROGRESS(264);
+-    if (s == ArmSmmu4KSuccess && visibility->publish_table_page(visibility->cookie, mapping, 4096)) s = ArmSmmu4KIoError;
++    if (s == ArmSmmu4KSuccess && initial) s = ArmSmmu4KStateMismatch;
++    if (s == ArmSmmu4KSuccess) {
++        const int pub = visibility->publish_table_page(visibility->cookie, mapping, 4096);
++        ROOT_RESULT(2, pub);
++        if (pub) s = ArmSmmu4KIoError;
++    }
++    const int after = root_entries(mapping);
++    ROOT_RESULT(5, after);
++    if (s == ArmSmmu4KSuccess && after) s = ArmSmmu4KStateMismatch;
++    ROOT_RESULT(3, s);
+     ROOT_PROGRESS(265);
+     m->last_status = s;
+     if (s != ArmSmmu4KSuccess) {m->poisoned = true; return status_errno(s);}

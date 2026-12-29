@@ -1,0 +1,139 @@
+--- a/include/QcomIrisHfi.h
++++ b/include/QcomIrisHfi.h
+@@ -60,7 +60,9 @@
+     struct qcom_iris_queue_header q_hdr[QcomIrisNumQ];
+ };
+ /* Bytes of the queue memory (the table and the three queues), 4 KiB aligned; and of the UC region the firmware is told. */
+-#define QCOM_IRIS_QUEUE_BYTES ((sizeof(struct qcom_iris_queue_table) + (size_t)QCOM_IRIS_IFACEQ_QUEUE_SIZE * QcomIrisNumQ + 4095) & ~(size_t)4095)
++/* The board also writes a device map in the final page, after the rings. */
++#define QCOM_IRIS_QUEUE_BYTES (3u * 1024u * 1024u)
++#define QCOM_IRIS_RING_BYTES ((sizeof(struct qcom_iris_queue_table) + (size_t)QCOM_IRIS_IFACEQ_QUEUE_SIZE * QcomIrisNumQ + 4095) & ~(size_t)4095)
+ uint32_t qcom_iris_uc_region_size(void);
+ 
+ struct qcom_iris_queues {
+--- a/src/IrisHfi.c
++++ b/src/IrisHfi.c
+@@ -1,5 +1,9 @@
+ /* SPDX-License-Identifier: GPL-2.0-only */
+ #include "QcomIrisHfi.h"
++#include "PadIrisHfi.h"
++_Static_assert(QCOM_IRIS_QUEUE_BYTES == PadIrisSharedBytes, "Iris33 UC region");
++_Static_assert(QCOM_IRIS_RING_BYTES <= PadIrisSfrOffset, "rings overlap the SFR");
++_Static_assert(PadIrisMapOffset + 23u * sizeof(uint32_t) <= QCOM_IRIS_QUEUE_BYTES, "Iris33 map");
+ 
+ _Static_assert(sizeof(struct qcom_iris_queue_header) == 56, "iris_hfi_queue_header");
+ _Static_assert(sizeof(struct qcom_iris_queue_table) == 456, "iris_hfi_queue_table_header");
+@@ -20,7 +24,7 @@
+ /* iris_vpu_setup_ucregion_memory_map: the region the firmware is told is the SFR and the queues, 1 MiB aligned. */
+ uint32_t qcom_iris_uc_region_size(void)
+ {
+-    return (uint32_t)((3 * QCOM_IRIS_SFR_SIZE + QCOM_IRIS_QUEUE_BYTES + 0xfffff) & ~(size_t)0xfffff);
++    return QCOM_IRIS_QUEUE_BYTES;
+ }
+ 
+ void qcom_iris_queues_init(const struct qcom_iris_queues *q, volatile uint32_t *sfr)
+@@ -54,7 +58,7 @@
+     t->num_q = QcomIrisNumQ;
+     t->num_active_q = QcomIrisNumQ;
+     if (sfr) sfr[0] = QCOM_IRIS_SFR_SIZE;
+-    volatile uint32_t *map = (volatile uint32_t *)(q->base + (3u * 1024u * 1024u - 4096u));
++    volatile uint32_t *map = (volatile uint32_t *)(q->base + PadIrisMapOffset);
+     map[0] = 1u;
+     map[11] = 0xffae0000u; /* AON */
+     map[12] = 4096u;
+@@ -114,10 +118,18 @@
+     uint32_t size;
+     copy_out((uint8_t *)&size, queue + read_idx, 4);
+     const uint32_t available = write_idx > read_idx ? write_idx - read_idx : QCOM_IRIS_IFACEQ_QUEUE_SIZE - read_idx + write_idx;
+-    if (!size || (size & 3) || size > available) return -1;
++    /* Firmware commits whole words. Debug strings carry a byte length.
++     * Skip an invalid committed packet without pinning subsequent IRQs
++     * to the same bad length. Never read past the published writer. */
++    if (size < 4 || (id != QcomIrisDbgQ && (size & 3)) || size > available ||
++        size > QCOM_IRIS_CORE_PKT_SIZE || size > capacity || !packet) {
++        h->rx_req = receive_request;
++        h->read_idx = writer;
++        barrier();
++        return -1;
++    }
+     uint32_t new_read = read_idx + size;
+-    int result = (int)size;
+-    if (size <= QCOM_IRIS_CORE_PKT_SIZE && size <= capacity) {
++    {
+         if (new_read < QCOM_IRIS_IFACEQ_QUEUE_SIZE) {
+             copy_out(packet, queue + read_idx, size);
+         } else {
+@@ -126,14 +138,13 @@
+             copy_out((uint8_t *)packet + size - residue, queue, residue);
+             new_read = residue;
+         }
+-    } else {
+-        new_read = write_idx;   /* the mainline drop: skip to the writer */
+-        result = -1;
+-    }
++    }
++    new_read = (new_read + 3u) & ~3u;
++    if (new_read == QCOM_IRIS_IFACEQ_QUEUE_SIZE) new_read = 0;
+     h->rx_req = receive_request;
+     h->read_idx = new_read / 4;
+     barrier();
+-    return result;
++    return (int)size;
+ }
+ 
+ void qcom_iris_hfi_begin(struct qcom_iris_hfi_writer *w, uint8_t *buffer, uint32_t capacity, uint32_t session_id, uint32_t header_id)
+--- a/tests/hfi_host.c
++++ b/tests/hfi_host.c
+@@ -42,7 +42,10 @@
+         assert(t->q_hdr[q].q_size == QCOM_IRIS_IFACEQ_QUEUE_SIZE / 4 && t->q_hdr[q].header_type == 0x0101 && t->q_hdr[q].status == 1);
+         assert(t->q_hdr[q].rx_req == (q == QcomIrisDbgQ ? 0u : 1u));
+     }
+-    assert(qcom_iris_uc_region_size() == 0x400000);   /* SFR plus 3 MiB of queues, to the next MiB */
++    assert(qcom_iris_uc_region_size() == 0x300000 && QCOM_IRIS_QUEUE_BYTES == 0x300000);
++    const uint32_t *map = (const uint32_t *)(memory + 0x2ff000);
++    assert(map[0] == 1 && map[11] == 0xffae0000 && map[12] == 4096);
++    assert(map[19] == 0xffadf000 && map[20] == 4096 && map[21] == 0xffade000 && map[22] == 4096);
+ 
+     /* the system init message, as iris_hfi_gen2_packet_sys_init lays it out */
+     uint8_t buffer[QCOM_IRIS_CORE_PKT_SIZE];
+@@ -84,6 +87,13 @@
+     assert(qcom_iris_queue_read(&queues, QcomIrisMsgQ, in, sizeof in) == -1);
+     assert(header(QcomIrisMsgQ)->read_idx == header(QcomIrisMsgQ)->write_idx && header(QcomIrisMsgQ)->rx_req == 1);
+ 
++    /* Recover after a size beyond the committed data and a misaligned message. */
++    uint32_t malformed[2] = {5, 0};
++    firmware_send(malformed, sizeof malformed);
++    assert(qcom_iris_queue_read(&queues, QcomIrisMsgQ, in, sizeof in) == -1);
++    firmware_send(buffer, 104);
++    assert(qcom_iris_queue_read(&queues, QcomIrisMsgQ, in, sizeof in) == 104 && !memcmp(in, buffer, 104));
++
+     /* a message whose packet runs past its header's size is refused */
+     ((struct qcom_iris_hfi_packet *)(buffer + 32))->size = 4000;
+     assert(!qcom_iris_hfi_valid(buffer, 104));
+--- a/tests/vpu_host.c
++++ b/tests/vpu_host.c
+@@ -31,17 +31,19 @@
+     assert(regs[0xb0010 / 4] == (0xffu & ~0xcu) && regs[0xb0088 / 4] == 0);
+ 
+     uint32_t status = 0;
++    assert(regs[0x13030 / 4] == 0x33332222 && regs[0x13434 / 4] == 0x44444444);
+     boot_reply = 1;
+-    assert(!qcom_iris_vpu_boot(&io, 0x30000000, 0x400000, 0x30400000, &status) && status == 1);
+-    assert(regs[0xa0064 / 4] == 0x30000000 && regs[0xa0068 / 4] == 0x400000 && regs[0xa0054 / 4] == 0x30000000 && regs[0xa0050 / 4] == 1);
+-    assert(regs[0xa005c / 4] == 0x30400001 && regs[0xa0058 / 4] == 1 && regs[0xa0148 / 4] == 1 && regs[0xa0168 / 4] == 0);
++    assert(!qcom_iris_vpu_boot(&io, 0x30000000, 0x300000, 0x302fd000, &status) && status == 1);
++    assert(regs[0xa0064 / 4] == 0x30000000 && regs[0xa0068 / 4] == 0x300000 && regs[0xa0054 / 4] == 0x30000000 && regs[0xa0050 / 4] == 1);
++    assert(regs[0xa005c / 4] == 0x302fd001 && regs[0xa0058 / 4] == 0 && regs[0xa0148 / 4] == 1 && regs[0xa0168 / 4] == 0);
++    assert(regs[0xa0060 / 4] == 0x302ff000 && regs[0xa0024 / 4] == 0xffade000 && regs[0xa0028 / 4] == 0x3000);
+     memset(regs, 0, sizeof regs);
+     boot_reply = 0x4;
+-    assert(qcom_iris_vpu_boot(&io, 0x30000000, 0x400000, 0, &status) == -1);
++    assert(qcom_iris_vpu_boot(&io, 0x30000000, 0x300000, 0, &status) == -1);
+     memset(regs, 0, sizeof regs);
+     boot_reply = 0;
+     delays = 0;
+-    assert(qcom_iris_vpu_boot(&io, 0x30000000, 0x400000, 0, &status) == -2 && delays == 50000);
++    assert(qcom_iris_vpu_boot(&io, 0x30000000, 0x300000, 0, &status) == -2 && delays == 75000);
+ 
+     qcom_iris_vpu_raise(&io);
+     assert(regs[0xa0150 / 4] == 1);

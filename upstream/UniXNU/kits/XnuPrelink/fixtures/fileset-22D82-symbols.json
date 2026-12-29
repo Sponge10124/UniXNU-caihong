@@ -1,0 +1,1180 @@
+{
+  "inputs": {
+    "kernelcache_sha256": "b43f6f5cc5327c2b54d15f8f74a56130483661621c1dbe53ddcf61be3d6e200a",
+    "entry": "com.apple.kernel"
+  },
+  "functions": [
+    {
+      "original": "0xfffffe000815f994",
+      "original_size": 12,
+      "original_sha256": "d81a6809f44fa6dc4b5926986d74ff6c7aeec7cd278ab31bae93d2b5b4d2a2da",
+      "native_symbol": "_mach_continuous_time",
+      "evidence": "exact_sha256_22G100"
+    },
+    {
+      "original": "0xfffffe0008166f80",
+      "original_size": 100,
+      "original_sha256": "9b3b728e6e0b0254ddf6e707a9ef27a7d77eff73f69af419243d380f7c9915e5",
+      "native_symbol": "_kdp_register_callout",
+      "evidence": "TU span [_DebuggerWithContext.._register_additional_panic_data_buffer]"
+    },
+    {
+      "original": "0xfffffe0008190278",
+      "original_size": 132,
+      "original_sha256": "45633826ff9f27eda6b8b4bd604efff60256c2662edf5de6901e2aa2a45603de",
+      "native_symbol": "_mig_strncpy_zerofill",
+      "evidence": "TU span [_mig_strncpy.._mig_user_allocate]"
+    },
+    {
+      "original": "0xfffffe000819a344",
+      "original_size": 80,
+      "original_sha256": "13a32407695ecca47def3cbb6d39a7495589b7c26e6a87f72d625feddfb1e421",
+      "native_symbol": "_kern_os_zfree",
+      "evidence": "cross_kext_r3(2x)"
+    },
+    {
+      "original": "0xfffffe000819f0dc",
+      "original_size": 40,
+      "original_sha256": "dd8c2ebb01e5d9b763cebd0ec90f829204ab6dfb325e3ea149420cf4893fc03d",
+      "native_symbol": "_IOLockUnlock",
+      "evidence": "TU span [_lck_mtx_try_lock_spin_always.._lck_mtx_unlock_contended]"
+    },
+    {
+      "original": "0xfffffe00081a6ea0",
+      "original_size": 12,
+      "original_sha256": "461f0cd8c82fda303d244bd2e7d866dfa0a3a0e88e4e29eeaa32547988cb1a92",
+      "native_symbol": "_ml_io_read8",
+      "evidence": "TU span [_ml_io_read.._ml_io_read16]"
+    },
+    {
+      "original": "0xfffffe00081c3058",
+      "original_size": 656,
+      "original_sha256": "995502f51b692248c104c22ff0b3c3fb0ebb86ed6b7cccfc469b089e5875b518",
+      "native_symbol": "_sched_perfcontrol_update_powered_cores",
+      "evidence": "TU span [_resume_cluster_powerdown.._suspend_cluster_powerdown]"
+    },
+    {
+      "original": "0xfffffe00081ebeb8",
+      "original_size": 216,
+      "original_sha256": "244eed91c15d0322c52667bf35e776b8ae00fb5f4f87691931a23a97568b10e7",
+      "native_symbol": "_thread_call_allocate_with_priority",
+      "evidence": "cross_kext_r3(4x)"
+    },
+    {
+      "original": "0xfffffe00082064bc",
+      "original_size": 80,
+      "original_sha256": "fe826de60e5884797c8dcd0a58c232cedc276e07d67d764c61a2cbe9483891b8",
+      "native_symbol": "_zfree",
+      "evidence": "TU span [_zfree_nozero.._zfree_percpu], sz=80 matches 22G100 _zfree"
+    },
+    {
+      "original": "0xfffffe000820702c",
+      "original_size": 128,
+      "original_sha256": "e99b9f157954da384cf731639db73279ac1bcef319fd66e413ad3d3fadcfc6c3",
+      "native_symbol": "_zone_require_ro",
+      "evidence": "cross_kext_r3(4x)"
+    },
+    {
+      "original": "0xfffffe0008246ee8",
+      "original_size": 132,
+      "original_sha256": "ec8b913c59892f666fdee233c47cdcd4d7f462091811d124f6b786fb2b036159",
+      "native_symbol": "_vm_kernel_addrhide",
+      "evidence": "cross_kext_r3(25x)"
+    },
+    {
+      "original": "0xfffffe0008246f6c",
+      "original_size": 168,
+      "original_sha256": "5b1752a7a9d0854d25e10e02054d4f87e2b2fd130783da4afac61b0eec97092b",
+      "native_symbol": "_vm_kernel_addrperm_external",
+      "evidence": "cross_kext_r3(10x)"
+    },
+    {
+      "original": "0xfffffe00082b73d4",
+      "original_size": 584,
+      "original_sha256": "92c01e21aeba80b14474909791c91923975df32a740d7f9cbe40b5f66689def5",
+      "native_symbol": "_register_and_init_prng",
+      "evidence": "cross_kext_r3(1x)"
+    },
+    {
+      "original": "0xfffffe00082b761c",
+      "original_size": 168,
+      "original_sha256": "058fe76ec9880ddfe072632eec774f719c0b2659fe488e3ab061111d7e3976c8",
+      "native_symbol": "_read_random",
+      "evidence": "cross_kext_r3(4x)"
+    },
+    {
+      "original": "0xfffffe00082cb490",
+      "original_size": 56,
+      "original_sha256": "491495c1cf73a63d51caad3f5f90ffa9aac7197206cccbd401ac9606b79f1588",
+      "native_symbol": "_pmap_claim_reserved_ppl_page",
+      "evidence": "cross_kext_r3(1x)"
+    },
+    {
+      "original": "0xfffffe00082cb4c8",
+      "original_size": 56,
+      "original_sha256": "3c23bd2b834fcee991e3289e301c5057dea3791f71e0a59a06e01c78d96881b6",
+      "native_symbol": "_pmap_free_reserved_ppl_page",
+      "evidence": "cross_kext_r3(1x)"
+    },
+    {
+      "original": "0xfffffe00082d25fc",
+      "original_size": 336,
+      "original_sha256": "5e1a3a232ab583f38bb651ab2a380e6addd578a06c1737965a3f8fdc3f702fdf",
+      "native_symbol": "_ml_arm_sleep",
+      "evidence": "TU span [_cpu_stack_alloc.._cpu_machine_idle_init], SUSP"
+    },
+    {
+      "original": "0xfffffe00082dacf0",
+      "original_size": 52,
+      "original_sha256": "6fe86edf87c488db6308306011fc4f5804f563d3eccff278df8ff4356cdaa90f",
+      "native_symbol": "_ml_at_interrupt_context",
+      "evidence": "cross_kext_r3(173x)"
+    },
+    {
+      "original": "0xfffffe00082dad24",
+      "original_size": 56,
+      "original_sha256": "7a6b035e6cc7105ec31ef75475526446b6eadfac8e2ebbbbd9ce44f4a11f893a",
+      "native_symbol": "_ml_stack_remaining",
+      "evidence": "cross_kext_r3(1x)"
+    },
+    {
+      "original": "0xfffffe00082db038",
+      "original_size": 60,
+      "original_sha256": "b2abba24172aa23b5c8b4a6573d9aa3f23a7a0a65a3328d891d0ff84d882bac8",
+      "native_symbol": "_ml_cpu_signal",
+      "evidence": "exact_sha256_22G100"
+    },
+    {
+      "original": "0xfffffe00082db17c",
+      "original_size": 12,
+      "original_sha256": "aff4a75f0d212d486d017c8d97110d534bb110f461d01315abddea98305ba5e1",
+      "native_symbol": "_OSSynchronizeIO",
+      "evidence": "TU span [_ml_cpu_signal.._ml_get_interrupts_enabled]"
+    },
+    {
+      "original": "0xfffffe00082dca44",
+      "original_size": 72,
+      "original_sha256": "0fbee441022759ad4cd421c04820eed3f54994585d7a0ed61d97482545985bc1",
+      "native_symbol": "_ml_get_cpu_number",
+      "evidence": "cross_kext_r3(2x)"
+    },
+    {
+      "original": "0xfffffe00082dca8c",
+      "original_size": 96,
+      "original_sha256": "7e593637761dca8a54b3bd867d864c88e1e9b579064f30ef2ce75352588d297d",
+      "native_symbol": "_ml_get_cluster_number",
+      "evidence": "cross_kext_r3(1x)"
+    },
+    {
+      "original": "0xfffffe00082dcaec",
+      "original_size": 72,
+      "original_sha256": "185c9e708c87ea44a4078ac86f4aa391aaed15403f07193af7e283d5e02bd718",
+      "native_symbol": "_ml_get_cpu_number_local",
+      "evidence": "cross_kext_r2(1x)"
+    },
+    {
+      "original": "0xfffffe00082dcb34",
+      "original_size": 100,
+      "original_sha256": "d3f06f474f0ce69a13295a04a339af7d601520a420171bb165eee8d17e385c9a",
+      "native_symbol": "_ml_get_cluster_number_local",
+      "evidence": "TU span [_ml_get_cpu_number_local.._ml_get_max_cpu_number]"
+    },
+    {
+      "original": "0xfffffe000830a988",
+      "original_size": 560,
+      "original_sha256": "203078367f14a2f1303bd31cadbf573ef93ccd50dfafc09e3053e53c804b45eb",
+      "native_symbol": "_fs_buffer_cache_gc_register",
+      "evidence": "TU span [_count_lock_queue.._fs_buffer_cache_gc_unregister]"
+    },
+    {
+      "original": "0xfffffe000830f82c",
+      "original_size": 120,
+      "original_sha256": "7da45cf26c966a8332a64fd985c76ba2d44a6312aea0608b11197a3d94954083",
+      "native_symbol": "_cluster_max_io_size",
+      "evidence": "exact_sha256_22G100"
+    },
+    {
+      "original": "0xfffffe0008327c40",
+      "original_size": 284,
+      "original_sha256": "0889882e922c42a97e6f54c9d25fcabe2e5dbe630ed243d05eb515f7bb065b8b",
+      "native_symbol": "_vfs_getvfs_with_vfsops",
+      "evidence": "TU span [_mount_list_lookupby_fsid.._vfs_getnewfsid]"
+    },
+    {
+      "original": "0xfffffe0008330e80",
+      "original_size": 128,
+      "original_sha256": "e6eec3730389a3bd16433b692d530d647ce4f91e78354c80db280c7aaece5e45",
+      "native_symbol": "_kdebug_vnode",
+      "evidence": "cross_kext_r3(2x)"
+    },
+    {
+      "original": "0xfffffe000834aca4",
+      "original_size": 2568,
+      "original_sha256": "eb0c7dbc6acccfb07878c3470166892932d7511c979583c98c83c4be5c89636c",
+      "native_symbol": "_utf8_normalizeOptCaseFoldAndCompare",
+      "evidence": "cross_kext_r3(1x)"
+    },
+    {
+      "original": "0xfffffe000834fec4",
+      "original_size": 68,
+      "original_sha256": "4dc55e9e2f8de50c53ce62abbb84175a42c197125dd675db40d0879abac49791",
+      "native_symbol": "_vnode_setasnamedstream",
+      "evidence": "cross_kext_r2(1x)"
+    },
+    {
+      "original": "0xfffffe0008351db4",
+      "original_size": 48,
+      "original_sha256": "97bc1e35bf69b09bfe58348b0314d767e9f7d35f97013b309585afcd88c55e89",
+      "native_symbol": "_vfs_name",
+      "evidence": "cross_kext_r3(1x)"
+    },
+    {
+      "original": "0xfffffe00083529c4",
+      "original_size": 144,
+      "original_sha256": "5c9b2e43d0ecb77073314a9a52bbfecfe53cd7956edd9311bd1f2f302b46d00d",
+      "native_symbol": "_vfs_setfsprivate",
+      "evidence": "cross_kext_r3(3x)"
+    },
+    {
+      "original": "0xfffffe0008352a70",
+      "original_size": 80,
+      "original_sha256": "e74de818bb0d624edce4f80aaa994b1478dec21ef0e3c4875dbd8597148c625b",
+      "native_symbol": "_vfs_vnodecovered",
+      "evidence": "cross_kext_r3(3x)"
+    },
+    {
+      "original": "0xfffffe0008354644",
+      "original_size": 200,
+      "original_sha256": "62a230484c2eb72b1fc893225ccdb09de3afd72454cdb01cab298bf77e028e31",
+      "native_symbol": "_vnode_setmountedon",
+      "evidence": "TU span [_vnode_ismountedon.._vnode_settag] (1st)"
+    },
+    {
+      "original": "0xfffffe000835470c",
+      "original_size": 200,
+      "original_sha256": "504ba02098d109525985ab87295d5d2e353d1825baeb2341fa5fb9cedf01e9c7",
+      "native_symbol": "_vnode_clearmountedon",
+      "evidence": "TU span [_vnode_ismountedon.._vnode_settag] (2nd)"
+    },
+    {
+      "original": "0xfffffe00083610f4",
+      "original_size": 80,
+      "original_sha256": "662772fb0b4012277872ac7d632382208f75d4762ea2cca799ad12ec52fbf18a",
+      "native_symbol": "_fifo_pathconf",
+      "evidence": "TU span [_dead_badop.._fifo_read], switches on _PC_*"
+    },
+    {
+      "original": "0xfffffe0008361150",
+      "original_size": 432,
+      "original_sha256": "30109b0e5f54a7cddfc7a5b461d31e1d8139d0fcd8bb7471a4f3dfc0f23dd2f4",
+      "native_symbol": "_fifo_select",
+      "evidence": "TU span [_dead_badop.._fifo_read], calls _soo_select"
+    },
+    {
+      "original": "0xfffffe0008361300",
+      "original_size": 444,
+      "original_sha256": "936a2e5e7effae3e60e333397394410021d93e0d063568d9ba462f420cf6e214",
+      "native_symbol": "_fifo_ioctl",
+      "evidence": "TU span [_dead_badop.._fifo_read], calls _soo_ioctl"
+    },
+    {
+      "original": "0xfffffe00083614bc",
+      "original_size": 160,
+      "original_sha256": "f6d5da5e569266386eb1be7398f190829eb0bc13d214fe76849c2f12ca35a4da",
+      "native_symbol": "_fifo_write",
+      "evidence": "TU span [_dead_badop.._fifo_read], calls _sosend"
+    },
+    {
+      "original": "0xfffffe000836bfe0",
+      "original_size": 84,
+      "original_sha256": "a9b9e0159a0a9ca6fc9b41b75e9bac896d542f4a6e25ee0f33fd8930b1644871",
+      "native_symbol": "_decmpfs_cnode_free",
+      "evidence": "unique_masked_body_22G100"
+    },
+    {
+      "original": "0xfffffe000836c190",
+      "original_size": 196,
+      "original_sha256": "96da91e26622bc51f4ad6d02268014abf1194ce51c28b144d276b66cb96b35fc",
+      "native_symbol": "_decmpfs_cnode_set_vnode_state",
+      "evidence": "cross_kext_r3(2x)"
+    },
+    {
+      "original": "0xfffffe00085d4988",
+      "original_size": 180,
+      "original_sha256": "761081574649bd41c2178322ddd96851dec2ff0c648a7da978f7dd0442bbf306",
+      "native_symbol": "_kdebug_debugid_explicitly_enabled",
+      "evidence": "cross_kext_r2(1x)"
+    },
+    {
+      "original": "0xfffffe00085ddef0",
+      "original_size": 140,
+      "original_sha256": "e02683d0853839de6fd0d094fec2524a3fd43b98a8ac2cdff8793b08f550b436",
+      "native_symbol": "_csproc_get_blob",
+      "evidence": "cross_kext_r3(2x)"
+    },
+    {
+      "original": "0xfffffe00085ddf9c",
+      "original_size": 88,
+      "original_sha256": "308f8bdd1dafefe7b91097550c67ccc5ad733761be8216c2c6fe2db711c45e7e",
+      "native_symbol": "_csblob_get_identity",
+      "evidence": "cross_kext_r3(5x)"
+    },
+    {
+      "original": "0xfffffe00085de160",
+      "original_size": 116,
+      "original_sha256": "daae64931218f7b04b265e52a0323534037424f3fcaef096b2c110425f667664",
+      "native_symbol": "_csblob_os_entitlements_set",
+      "evidence": "TU span [_csblob_entitlements_dictionary_set.._csblob_os_entitlements_copy]"
+    },
+    {
+      "original": "0xfffffe00085de1d4",
+      "original_size": 128,
+      "original_sha256": "889e7a227695a10be505c5e6f6488d83e543423c50370a2f4749019ec8431b33",
+      "native_symbol": "_csblob_os_entitlements_copy",
+      "evidence": "cross_kext_r3(2x)"
+    },
+    {
+      "original": "0xfffffe00085deb28",
+      "original_size": 264,
+      "original_sha256": "c16a475f9c279f7a62cd9b07ad180fdafb27ad37a20e96f6ee5b92bb9b520049",
+      "native_symbol": "_csfg_get_teamid",
+      "evidence": "cross_kext_r3(1x)"
+    },
+    {
+      "original": "0xfffffe00085dec30",
+      "original_size": 88,
+      "original_sha256": "d4a6ba32f0534840338af2add06601a11d44328ae4579bea146ff71c96c788e1",
+      "native_symbol": "_csfg_get_csblob",
+      "evidence": "cross_kext_r3(1x)"
+    },
+    {
+      "original": "0xfffffe00085def1c",
+      "original_size": 112,
+      "original_sha256": "e7103747250d8063f85114810f931ddeb8c9f002316308410bd882eaa37e6a6c",
+      "native_symbol": "_csproc_get_platform_identifier",
+      "evidence": "TU span [_csvnode_get_platform_identifier.._cs_entitlement_flags]"
+    },
+    {
+      "original": "0xfffffe00085e2254",
+      "original_size": 72,
+      "original_sha256": "61ba5af48f2516822ca941b51a4b5ebd62f41b15d106b8bd49aa1bd38d9bab2c",
+      "native_symbol": "_fg_get_vnode",
+      "evidence": "cross_kext_r3(4x)"
+    },
+    {
+      "original": "0xfffffe0008615108",
+      "original_size": 60,
+      "original_sha256": "b116b4c380a62101045a2a015b4ea8c8c30a0afaac0fcc8dfc262b7150d02076",
+      "native_symbol": "_proc_isinitproc",
+      "evidence": "unique_masked_body_22G100"
+    },
+    {
+      "original": "0xfffffe00086156b0",
+      "original_size": 80,
+      "original_sha256": "1e90152ad63e08a8f154dce807defa6d9aa964e425717abd76f76feac4c600b1",
+      "native_symbol": "_proc_getexecutablevnode",
+      "evidence": "cross_kext_r3(6x)"
+    },
+    {
+      "original": "0xfffffe000861ad98",
+      "original_size": 12,
+      "original_sha256": "7c921fc862f95f93030a1bb1528f153f8ef915bb3f1bdd710390d820d403e1c5",
+      "native_symbol": "_proc_pgrpid",
+      "evidence": "cross_kext_r3(1x)"
+    },
+    {
+      "original": "0xfffffe000861b37c",
+      "original_size": 248,
+      "original_sha256": "5357f7ca7cd5a8dd154f5c293c06890e4ea7c81d9869fbebd49de65a9be153b9",
+      "native_symbol": "_proc_get_syscall_filter_mask",
+      "evidence": "cross_kext_r3(3x)"
+    },
+    {
+      "original": "0xfffffe000861b618",
+      "original_size": 156,
+      "original_sha256": "7ca76d4761006e6233d4a27aaf2dfd9e9a46424b7fd6939cb69ea7c3cd1a5914",
+      "native_symbol": "_proc_set_syscall_filter_index",
+      "evidence": "TU span [_proc_set_syscall_filter_callbacks.._proc_set_filter_message_flag]"
+    },
+    {
+      "original": "0xfffffe00086236d8",
+      "original_size": 16,
+      "original_sha256": "0830a70a67b7bfec332f0041099ffb3e607eccf57bcd79f3b0c9d5c7e87980de",
+      "native_symbol": "_get_system_inshutdown",
+      "evidence": "cross_kext_r3(3x)"
+    },
+    {
+      "original": "0xfffffe0008631b28",
+      "original_size": 128,
+      "original_sha256": "6a60420abb167cd0490c14ac86d48fd70d4112284df11dde1489d7b4921c0078",
+      "native_symbol": "_sysctl_handle_opaque",
+      "evidence": "exact_sha256_22G100"
+    },
+    {
+      "original": "0xfffffe00086467e0",
+      "original_size": 16,
+      "original_sha256": "93e2981462c2821d47fbfaff18e8793719c582e5b2f73601bf22ba9476eddf88",
+      "native_symbol": "_mbuf_data",
+      "evidence": "cross_kext_r3(15x)"
+    },
+    {
+      "original": "0xfffffe000864a960",
+      "original_size": 124,
+      "original_sha256": "72a33ea867e4da4c9942ac774135833952bbd7ab6e36fbea733ad08ba0ec121b",
+      "native_symbol": "_check_trust_cache_runtime_for_uuid",
+      "evidence": "cross_kext_r3(1x)"
+    },
+    {
+      "original": "0xfffffe000864b040",
+      "original_size": 168,
+      "original_sha256": "c9905f8eea9ed38ffd9e9b17dcd3f2c34eb1b948bd77bcbc9a604e7c7ef7dfe2",
+      "native_symbol": "_query_trust_cache",
+      "evidence": "cross_kext_r3(2x)"
+    },
+    {
+      "original": "0xfffffe000864b0e8",
+      "original_size": 124,
+      "original_sha256": "3808edaf7ba314cf717e94747d677419e9e56a9a2bdf51049feb8c81288df060",
+      "native_symbol": "_query_trust_cache_for_rem",
+      "evidence": "cross_kext_r3(1x)"
+    },
+    {
+      "original": "0xfffffe000864b6e4",
+      "original_size": 240,
+      "original_sha256": "dbe82cb46dd481421b7be5524abfbd54aa7b79d87e5e52ac8bf99ec5c85c77e3",
+      "native_symbol": "_code_signing_configuration",
+      "evidence": "cross_kext_r3(1x)"
+    },
+    {
+      "original": "0xfffffe000864b8a0",
+      "original_size": 80,
+      "original_sha256": "aa370a329eec9e990a1479940f11c083045a629c33e94d3d54539a5ae490d1c7",
+      "native_symbol": "_enable_developer_mode",
+      "evidence": "cross_kext_r3(1x)"
+    },
+    {
+      "original": "0xfffffe000864b8f0",
+      "original_size": 80,
+      "original_sha256": "47bb73517bae8ceccfcf23d830a39ac09e279a2359e42aff8c718129d7e5fbef",
+      "native_symbol": "_disable_developer_mode",
+      "evidence": "cross_kext_r3(2x)"
+    },
+    {
+      "original": "0xfffffe000864b940",
+      "original_size": 36,
+      "original_sha256": "a7d47fb1aebd1c86a689d4681edc1854c373ab27738ae43441194b5b109be7b2",
+      "native_symbol": "_developer_mode_state",
+      "evidence": "cross_kext_r3(7x)"
+    },
+    {
+      "original": "0xfffffe000864b964",
+      "original_size": 64,
+      "original_sha256": "0b9791befdcf555cfda53c207a9f69fefde66baf986cfa11945c761bb98cb11c",
+      "native_symbol": "_restricted_execution_mode_enable",
+      "evidence": "unique_masked_body_22G100"
+    },
+    {
+      "original": "0xfffffe000864b9a4",
+      "original_size": 44,
+      "original_sha256": "962dbf281ea8e7753ce1710bdd3e5a0f528df4e000b17feda97f3223bc04225c",
+      "native_symbol": "_restricted_execution_mode_state",
+      "evidence": "unique_masked_body_22G100"
+    },
+    {
+      "original": "0xfffffe000864b9d0",
+      "original_size": 72,
+      "original_sha256": "54e18e5d3271de29d89bdac74e708845889569d671b997ca415ef7419b3f8866",
+      "native_symbol": "_update_csm_device_state",
+      "evidence": "unique_masked_body_22G100"
+    },
+    {
+      "original": "0xfffffe000864ba18",
+      "original_size": 100,
+      "original_sha256": "ab9247baac8c0c8f9a41914b8695cf9eb23ae2b74cfeb7d45e0b8e563b184a5d",
+      "native_symbol": "_complete_security_boot_mode",
+      "evidence": "unique_masked_body_22G100"
+    },
+    {
+      "original": "0xfffffe000864ba7c",
+      "original_size": 8,
+      "original_sha256": "224d4df0836ae187285a713f6eab38d506f106d5205135a58ab1548d5684fce9",
+      "native_symbol": "_garbage_collect_provisioning_profiles",
+      "evidence": "cross_kext_r3(1x)"
+    },
+    {
+      "original": "0xfffffe000864c12c",
+      "original_size": 8,
+      "original_sha256": "dd6162787d57f22e674d113499fe45c0676ff9dac03151ad1b5bdbd7469ef9b3",
+      "native_symbol": "_set_compilation_service_cdhash",
+      "evidence": "TU span [_garbage_collect_provisioning_profiles.._set_local_signing_public_key], 1st of 8-byte pair"
+    },
+    {
+      "original": "0xfffffe000864c134",
+      "original_size": 8,
+      "original_sha256": "1bf778baac5470921651532e7d37698dfe189c98cfa1d558aadd81ffc7d25a55",
+      "native_symbol": "_match_compilation_service_cdhash",
+      "evidence": "TU span [_garbage_collect_provisioning_profiles.._set_local_signing_public_key], 2nd of 8-byte pair"
+    },
+    {
+      "original": "0xfffffe000864c13c",
+      "original_size": 76,
+      "original_sha256": "80626ff5c7e3ea9ac74171498e10c00ada56ecdfe8ad870c40f345c5ca8b2850",
+      "native_symbol": "_set_local_signing_public_key",
+      "evidence": "cross_kext_r3(4x)"
+    },
+    {
+      "original": "0xfffffe000864c188",
+      "original_size": 84,
+      "original_sha256": "16f76989a10608de1b7c84b31a6632fa7fcf7eabb3f5435571f61c75d38b07d6",
+      "native_symbol": "_get_local_signing_public_key",
+      "evidence": "cross_kext_r3(3x)"
+    },
+    {
+      "original": "0xfffffe000864c1dc",
+      "original_size": 76,
+      "original_sha256": "b44d723c34eb8314094bde5f7c0663e2c6c051aef09e2ba0e4cbcad4c943aff7",
+      "native_symbol": "_unrestrict_local_signing_cdhash",
+      "evidence": "cross_kext_r3(1x)"
+    },
+    {
+      "original": "0xfffffe000864c228",
+      "original_size": 252,
+      "original_sha256": "82ca12ace8c5dc333a91e82f5701d2c42491de67c091767d33e5faeb90c47d9d",
+      "native_symbol": "_address_space_debugged",
+      "evidence": "TU span [_unrestrict_local_signing_cdhash.._kernel_image4_monitor_trap]"
+    },
+    {
+      "original": "0xfffffe000866a8e4",
+      "original_size": 152,
+      "original_sha256": "16d95c5163de7679521088edaf83a515e6cb0e533171baa8b9cb4a3c1ea85240",
+      "native_symbol": "_csblob_register_profile",
+      "evidence": "TU span [_csblob_get_der_entitlements.._ubc_info_init_internal]"
+    },
+    {
+      "original": "0xfffffe000866b41c",
+      "original_size": 60,
+      "original_sha256": "3ccae3088d4e235875f7b07ed72fe2456a948de45e650cd887c577288c5604f3",
+      "native_symbol": "_ubc_getsize",
+      "evidence": "cross_kext_r3(6x)"
+    },
+    {
+      "original": "0xfffffe000866c204",
+      "original_size": 8,
+      "original_sha256": "c7c2ea048ca66b44e6a478e545569b0db7bc8fb2835d4631dbc4802f86ef670b",
+      "native_symbol": "_ubc_upl_range_needed",
+      "evidence": "cross_kext_r3(3x)"
+    },
+    {
+      "original": "0xfffffe000866c20c",
+      "original_size": 80,
+      "original_sha256": "9a5aabe2ec5133b4a51d6587640b74c3a722b218c06200d6b2b2c63eca95d857",
+      "native_symbol": "_ubc_is_mapped",
+      "evidence": "cross_kext_r3(2x)"
+    },
+    {
+      "original": "0xfffffe000866c25c",
+      "original_size": 72,
+      "original_sha256": "b9aa50135ba212e97ac34d6e0c9f06fc3fd4f7f47b084c3fd9c960b7a3d3f15b",
+      "native_symbol": "_ubc_is_mapped_writable",
+      "evidence": "cross_kext_r3(3x)"
+    },
+    {
+      "original": "0xfffffe000866c2a4",
+      "original_size": 72,
+      "original_sha256": "68de22fe9a916234d822c1753993bef8e69273840cfe83320388b7f64b8e0441",
+      "native_symbol": "_ubc_was_mapped_writable",
+      "evidence": "TU span [_ubc_is_mapped_writable.._cs_blob_free]"
+    },
+    {
+      "original": "0xfffffe00086a4e80",
+      "original_size": 296,
+      "original_sha256": "a2317ee32472fec7a66e0e0d55d58a576ace45c285b13769f45d6f4677b622b3",
+      "native_symbol": "_sock_getsockname",
+      "evidence": "cross_kext_r3(2x)"
+    },
+    {
+      "original": "0xfffffe0008746144",
+      "original_size": 112,
+      "original_sha256": "3bcb224d2258dd81d148992c1287f5cf15769a6cdfb9607d2d5000f800611127",
+      "native_symbol": "__ZN15OSMetaClassBase16requiredMetaCastEPKS_PK11OSMetaClass",
+      "evidence": "cross_kext_r3(8x)"
+    },
+    {
+      "original": "0xfffffe0008746a7c",
+      "original_size": 552,
+      "original_sha256": "31af9762104a3cc2e7919c9c0affcc12912a56e5415ff6638cb26f1b7bd07e4e",
+      "native_symbol": "__ZN11OSMetaClassD2Ev",
+      "evidence": "TU span [OSMetaClass::C2..OSMetaClass::getClassName]"
+    },
+    {
+      "original": "0xfffffe0008748750",
+      "original_size": 12,
+      "original_sha256": "eacee867bca8bd548e83141056717c7521637cf58fc5b0f7a6a52051439ece7b",
+      "native_symbol": "__ZNK11OSMetaClass13getSuperClassEv",
+      "evidence": "cross_kext_r3(4x)"
+    },
+    {
+      "original": "0xfffffe000874b7c0",
+      "original_size": 180,
+      "original_sha256": "2326c887ff79eee275d9e1e574bf838e4749f2a8c83ccbddbb32f634192e069d",
+      "native_symbol": "__ZN7OSArray12withCapacityEj",
+      "evidence": "cross_kext_r3(173x)"
+    },
+    {
+      "original": "0xfffffe000874b874",
+      "original_size": 204,
+      "original_sha256": "2b3322c95904a9667ae34a4fee02a7ccafff375bc015529141c0510ae46565e3",
+      "native_symbol": "__ZN7OSArray11withObjectsEPPK8OSObjectjj",
+      "evidence": "cross_kext_r3(6x)"
+    },
+    {
+      "original": "0xfffffe000874b940",
+      "original_size": 196,
+      "original_sha256": "53508e07a35931a1a6a93de1459ceec3f5b3c7e0ffb9909621df36b2ae24047b",
+      "native_symbol": "__ZN7OSArray9withArrayEPKS_j",
+      "evidence": "cross_kext_r3(8x)"
+    },
+    {
+      "original": "0xfffffe000874e1dc",
+      "original_size": 180,
+      "original_sha256": "9780493eea77c30dce8a640e859974d35fbd5238932e54b8fb3a509df53c4d5b",
+      "native_symbol": "__ZN20OSCollectionIterator14withCollectionEPK12OSCollection",
+      "evidence": "cross_kext_r3(63x)"
+    },
+    {
+      "original": "0xfffffe000874fa64",
+      "original_size": 180,
+      "original_sha256": "7ce8c3e3b75ed3b3fe02e8a6e525246c59f262e203ee00cefc4b04f1a7bcb333",
+      "native_symbol": "__ZN6OSData12withCapacityEj",
+      "evidence": "cross_kext_r3(22x)"
+    },
+    {
+      "original": "0xfffffe000874fca0",
+      "original_size": 180,
+      "original_sha256": "c6a11af38dc8e91155ef13d438a1530c6232344ef0d2ca9bf0e1a09a55193e0f",
+      "native_symbol": "__ZN6OSData8withDataEPKS_",
+      "evidence": "cross_kext_r3(7x)"
+    },
+    {
+      "original": "0xfffffe000874fd54",
+      "original_size": 204,
+      "original_sha256": "a1bd996b061f0039535644726e2812178b8edb0c8e3e4a459f4b56a6073b61d7",
+      "native_symbol": "__ZN6OSData8withDataEPKS_jj",
+      "evidence": "cross_kext_r3(3x)"
+    },
+    {
+      "original": "0xfffffe0008752c20",
+      "original_size": 180,
+      "original_sha256": "f2beb36e2c0206dd8ab379948fb6f1ad06c9bd0bf85f0d7ba7dc3ec58757543d",
+      "native_symbol": "__ZN12OSDictionary12withCapacityEj",
+      "evidence": "cross_kext_r3(208x)"
+    },
+    {
+      "original": "0xfffffe0008752cd4",
+      "original_size": 220,
+      "original_sha256": "7158cc8df44c68667bbcc1c0224f4390f88dc1a85e9928a73a4053b3f9103d13",
+      "native_symbol": "__ZN12OSDictionary11withObjectsEPPK8OSObjectPPK8OSSymboljj",
+      "evidence": "cross_kext_r3(3x)"
+    },
+    {
+      "original": "0xfffffe0008752db0",
+      "original_size": 220,
+      "original_sha256": "93975bd37487b7d526dab7a638383ca28d5e4ba7cbf6b069689f822da58c8e67",
+      "native_symbol": "__ZN12OSDictionary11withObjectsEPPK8OSObjectPPK8OSStringjj",
+      "evidence": "cross_kext_r3(1x)"
+    },
+    {
+      "original": "0xfffffe0008752e8c",
+      "original_size": 196,
+      "original_sha256": "af773762f51d8dcd5e521311484dd3ea38174a2dea799c4c23d73324050f5c97",
+      "native_symbol": "__ZN12OSDictionary14withDictionaryEPKS_j",
+      "evidence": "cross_kext_r3(17x)"
+    },
+    {
+      "original": "0xfffffe00087803dc",
+      "original_size": 196,
+      "original_sha256": "c1b21a02fafd32c0deb4307326126832b842e5636ef5f83bf8c4c30c7350ff58",
+      "native_symbol": "__ZN8OSNumber10withNumberEPKcj",
+      "evidence": "cross_kext_r3(1x)"
+    },
+    {
+      "original": "0xfffffe0008781c9c",
+      "original_size": 204,
+      "original_sha256": "a0081711dbf1469c209bfe863ca3b8d0bd7bcf5066f17f62ba9e2d85ac414c4f",
+      "native_symbol": "__ZN12OSOrderedSet12withCapacityEjPFiPK15OSMetaClassBaseS2_PvES3_",
+      "evidence": "cross_kext_r3(5x)"
+    },
+    {
+      "original": "0xfffffe0008784634",
+      "original_size": 180,
+      "original_sha256": "1fa4e507439a6af2915ee5ee316799790e7e36351583dbe0ba319619c139af8a",
+      "native_symbol": "__ZN11OSSerialize12withCapacityEj",
+      "evidence": "cross_kext_r3(1x)"
+    },
+    {
+      "original": "0xfffffe0008784954",
+      "original_size": 204,
+      "original_sha256": "ca6f7a0aa0775684db8bf5b443154e156cc3488bed2101b240270b90cb94af94",
+      "native_symbol": "__ZN12OSSerializer9forTargetEPvPFbS0_S0_P11OSSerializeES0_",
+      "evidence": "cross_kext_r3(18x)"
+    },
+    {
+      "original": "0xfffffe0008784a20",
+      "original_size": 216,
+      "original_sha256": "2caeba673394fe41842e23367b96b23ee0219344afb903961b2d1134a40e853c",
+      "native_symbol": "__ZN12OSSerializer9withBlockEU13block_pointerFbP11OSSerializeE",
+      "evidence": "cross_kext_r3(4x)"
+    },
+    {
+      "original": "0xfffffe000878664c",
+      "original_size": 204,
+      "original_sha256": "0b08adace4283aa0907d201191b06faebce1d2d56461cd15efecfe41c631ea5d",
+      "native_symbol": "__ZN5OSSet11withObjectsEPPK8OSObjectjj",
+      "evidence": "TU span [OSSet::withCapacity..OSSet::withArray]"
+    },
+    {
+      "original": "0xfffffe0008786718",
+      "original_size": 196,
+      "original_sha256": "5060dfdb2f6f23b05818298cfc355633025d2e272bd3b0c87982b7d2022b9f78",
+      "native_symbol": "__ZN5OSSet9withArrayEPK7OSArrayj",
+      "evidence": "cross_kext_r2(1x)"
+    },
+    {
+      "original": "0xfffffe00087867dc",
+      "original_size": 196,
+      "original_sha256": "0aec662a289ab7b604290c0fb52ff1065cd3f4109a9885f35f14d93a1c758f92",
+      "native_symbol": "__ZN5OSSet7withSetEPKS_j",
+      "evidence": "cross_kext_r3(11x)"
+    },
+    {
+      "original": "0xfffffe0008787bf0",
+      "original_size": 180,
+      "original_sha256": "42c8492c71074eaaf17543378e59708f0b9e7a34933fb3656e921ef1568dc0af",
+      "native_symbol": "__ZN8OSString10withStringEPKS_",
+      "evidence": "cross_kext_r3(8x)"
+    },
+    {
+      "original": "0xfffffe0008787d58",
+      "original_size": 180,
+      "original_sha256": "df22270114a6ae4866935a4aad9109bb63598eaa3fab03155e59855f29926099",
+      "native_symbol": "__ZN8OSString17withCStringNoCopyEPKc",
+      "evidence": "cross_kext_r3(54x)"
+    },
+    {
+      "original": "0xfffffe0008789b50",
+      "original_size": 252,
+      "original_sha256": "4d51a2d3dccdd10aa00b73b079826aab28f66b87f88ff7af4876189b1c62deae",
+      "native_symbol": "__ZN8OSSymbol10withStringEPK8OSString",
+      "evidence": "TU span [OSSymbol::C2..OSSymbol::withCStringNoCopy]"
+    },
+    {
+      "original": "0xfffffe0008789c4c",
+      "original_size": 364,
+      "original_sha256": "50d4b7d4661e30fa644378395c449ac8dd4a349fa3caec5829d51410d4cd3b2f",
+      "native_symbol": "__ZN8OSSymbol17withCStringNoCopyEPKc",
+      "evidence": "cross_kext_r3(69x)"
+    },
+    {
+      "original": "0xfffffe000878e3bc",
+      "original_size": 180,
+      "original_sha256": "1ec3d7720aaf23f0519ecf3d115386f2f2171f3ef5081e3a22580c74df38adf7",
+      "native_symbol": "__ZN11OSSerialize10setIndexedEb",
+      "evidence": "unique_masked_body_22G100"
+    },
+    {
+      "original": "0xfffffe00087bbb30",
+      "original_size": 156,
+      "original_sha256": "05a4f268cfbcffa89f2b9138d271f3e9758e42cc8c792c7acc9db9c04225826b",
+      "native_symbol": "__Z20IODTMatchNubWithKeysP15IORegistryEntryPKc",
+      "evidence": "cross_kext_r3(2x)"
+    },
+    {
+      "original": "0xfffffe00087c71a0",
+      "original_size": 212,
+      "original_sha256": "e5b7875d3c25d7f3daf559577f3628d50f9ba9680c5ce3475f50e5605fb116b4",
+      "native_symbol": "__ZN15IORegistryEntry16propertyHasValueEPKcPK8OSObject",
+      "evidence": "cross_kext_r3(2x)"
+    },
+    {
+      "original": "0xfffffe00087c74f4",
+      "original_size": 212,
+      "original_sha256": "7fc19370e055f059bd33ef3c7fcb4ada6fda1df299e9aea0b71fb9b3cc26564f",
+      "native_symbol": "__ZNK15IORegistryEntry16propertyHasValueEPKcPK8OSObjectPK15IORegistryPlanej",
+      "evidence": "cross_kext_r3(2x)"
+    },
+    {
+      "original": "0xfffffe00087e6eb0",
+      "original_size": 376,
+      "original_sha256": "2e29c4a6d846afecba5c6c41ea226a2e4c1cc8d8ab875dc8a9bb5adf5733bf9d",
+      "native_symbol": "__ZN9IOService16resourceMatchingEPK8OSStringP12OSDictionary",
+      "evidence": "TU span [IOService::publishResource..waitForService]"
+    },
+    {
+      "original": "0xfffffe00087e86ac",
+      "original_size": 300,
+      "original_sha256": "f2d54c48b2ab4fbe4e85ceff91d99a5e5cd6ed6984d2c6f035a79be253527c2c",
+      "native_symbol": "__ZN9IOService15serviceMatchingEPK8OSStringP12OSDictionary",
+      "evidence": "cross_kext_r3(6x)"
+    },
+    {
+      "original": "0xfffffe00087e8da4",
+      "original_size": 300,
+      "original_sha256": "e54e8ef2c917b71d514ea22c68028cb37b0f0a097b9749943c738174593fb7d0",
+      "native_symbol": "__ZN9IOService12nameMatchingEPKcP12OSDictionary",
+      "evidence": "cross_kext_r3(14x)"
+    },
+    {
+      "original": "0xfffffe00087e98a0",
+      "original_size": 400,
+      "original_sha256": "5b6214d6fd0f58c4759e3d84e49b4f4313d7ac8a3ec6c7b3193b08c0b2357a1a",
+      "native_symbol": "__ZN9IOService23registryEntryIDMatchingEyP12OSDictionary",
+      "evidence": "unique_masked_body_22G100"
+    },
+    {
+      "original": "0xfffffe00088026bc",
+      "original_size": 176,
+      "original_sha256": "506c7910fa1e1f0d52d3948429ebd5478a4dfc738801e40773b58d959b7afbea",
+      "native_symbol": "__ZN9IOService18changePowerStateToEm",
+      "evidence": "cross_kext_r3(19x)"
+    },
+    {
+      "original": "0xfffffe000880276c",
+      "original_size": 176,
+      "original_sha256": "9a01ddd1bdddfb853ed2605b7d870d130d9c9db9a1c63c63ea737ee569f23004",
+      "native_symbol": "__ZN9IOService22changePowerStateToPrivEm",
+      "evidence": "cross_kext_r3(33x)"
+    },
+    {
+      "original": "0xfffffe0008803138",
+      "original_size": 32,
+      "original_sha256": "d760bf6512c1c23a626b118717a80d38820522664eb6b4ec610ea23671521290",
+      "native_symbol": "__ZN9IOService13getPowerStateEv",
+      "evidence": "cross_kext_r3(4x)"
+    },
+    {
+      "original": "0xfffffe0008815068",
+      "original_size": 220,
+      "original_sha256": "3dc7fefc40b94afb975fc7c3d5a70b6e13de36aec02e12dabd63ff422506b800",
+      "native_symbol": "__ZN22IOInterruptEventSource20interruptEventSourceEP8OSObjectPFvS1_PS_iEP9IOServicei",
+      "evidence": "cross_kext_r3(13x)"
+    },
+    {
+      "original": "0xfffffe00088165b0",
+      "original_size": 196,
+      "original_sha256": "33f885d8a2272f50bc5e287ead7a02d847ef44656972187414b556d0c6e33981",
+      "native_symbol": "__ZN13IOCommandGate11commandGateEP8OSObjectPFiS1_PvS2_S2_S2_E",
+      "evidence": "cross_kext_r3(66x)"
+    },
+    {
+      "original": "0xfffffe0008817d90",
+      "original_size": 180,
+      "original_sha256": "ecc2eaf8d178cf45b0b1bdced6e4654cb291b6a297d9fad429c3567bc7a30218",
+      "native_symbol": "__ZN13IOCommandPool12withWorkLoopEP10IOWorkLoop",
+      "evidence": "cross_kext_r3(4x)"
+    },
+    {
+      "original": "0xfffffe000881909c",
+      "original_size": 236,
+      "original_sha256": "c9de271b12ff0647691633892041b7aecd61c630070d198343cd680ac888abd3",
+      "native_symbol": "__ZN16IODMAEventSource14dmaEventSourceEP8OSObjectP9IOServicePFvS1_PS_P12IODMACommandiyyES8_j",
+      "evidence": "cross_kext_r2(1x)"
+    },
+    {
+      "original": "0xfffffe0008819dc0",
+      "original_size": 236,
+      "original_sha256": "05171b1fddb5e7d0bf0596a75ff167b9a6c5abedcc5baa680a035c801f43feaa",
+      "native_symbol": "__ZN28IOFilterInterruptEventSource26filterInterruptEventSourceEP8OSObjectPFvS1_P22IOInterruptEventSourceiEPFbS1_PS_EP9IOServicei",
+      "evidence": "cross_kext_r3(3x)"
+    },
+    {
+      "original": "0xfffffe000881cd14",
+      "original_size": 196,
+      "original_sha256": "ba879ba84f02b17f26e5e952d1e3330a597af4a852f7ae129fefd61123e174c3",
+      "native_symbol": "__ZN24IOBufferMemoryDescriptorD2Ev",
+      "evidence": "TU span [IOBufferMemoryDescriptor::C1..operator delete]"
+    },
+    {
+      "original": "0xfffffe000881d05c",
+      "original_size": 232,
+      "original_sha256": "5b4e88dae5cb9774eeb30625c2ff79d55a1914197ae216ad1b24bcb011b60f9a",
+      "native_symbol": "__ZN24IOBufferMemoryDescriptor17inTaskWithOptionsEP4taskjmm",
+      "evidence": "cross_kext_r3(12x)"
+    },
+    {
+      "original": "0xfffffe000881d144",
+      "original_size": 256,
+      "original_sha256": "ffaf6e4f9d32d2a6ac7e58bd400343c9ecbcfc38ad9ca63840c72cf954ce6001",
+      "native_symbol": "__ZN24IOBufferMemoryDescriptor17inTaskWithOptionsEP4taskjmmjj",
+      "evidence": "cross_kext_r3(2x)"
+    },
+    {
+      "original": "0xfffffe000881d244",
+      "original_size": 232,
+      "original_sha256": "5ffc2f2110475e5beb89b48d2ca6caad503b928d1306987697138d7fbe3fd1b2",
+      "native_symbol": "__ZN24IOBufferMemoryDescriptor22inTaskWithPhysicalMaskEP4taskjyy",
+      "evidence": "cross_kext_r3(1x)"
+    },
+    {
+      "original": "0xfffffe000881d420",
+      "original_size": 224,
+      "original_sha256": "461f02e0e968450504096ab8c82bbf185cb18b726fd91c6b727dbe8ade60e8e5",
+      "native_symbol": "__ZN24IOBufferMemoryDescriptor11withOptionsEjmm",
+      "evidence": "TU span [IOBufferMemoryDescriptor::inTaskWithGuardPages..withCapacity]"
+    },
+    {
+      "original": "0xfffffe000881d500",
+      "original_size": 236,
+      "original_sha256": "44eb6e378146187371314f2404da613c34e9ebea4017899f7204254728eef1dd",
+      "native_symbol": "__ZN24IOBufferMemoryDescriptor12withCapacityEmjb",
+      "evidence": "cross_kext_r3(21x)"
+    },
+    {
+      "original": "0xfffffe000882081c",
+      "original_size": 168,
+      "original_sha256": "1f9498dc732f2f718e19d29c5daeba4a9d8a5e22a8dcc9248cbc7facb78dd84d",
+      "native_symbol": "__ZN12IODMACommandD2Ev",
+      "evidence": "TU span [IODMACommand::C1..operator delete]"
+    },
+    {
+      "original": "0xfffffe0008820c78",
+      "original_size": 276,
+      "original_sha256": "edb33bbb5248f4550eafe4d5c146846afc860053d051fa310a9881ad36f308d1",
+      "native_symbol": "__ZN12IODMACommand17withSpecificationEPFbPS_NS_9Segment64EPvjEhyNS_14MappingOptionsEyjP8IOMapperS2_",
+      "evidence": "cross_kext_r3(11x)"
+    },
+    {
+      "original": "0xfffffe0008820d8c",
+      "original_size": 132,
+      "original_sha256": "811d2bd747c8bb8a34d4f58c37ea2f4918213d1540ef180c697dd3e758c801eb",
+      "native_symbol": "__ZNK12IODMACommand21getIOMemoryDescriptorEv",
+      "evidence": "exact_sha256_22G100"
+    },
+    {
+      "original": "0xfffffe000883142c",
+      "original_size": 212,
+      "original_sha256": "448d3651206f0facce6abc7e4f99d8a8b5030ef48008489e5d41467a247ba773",
+      "native_symbol": "__ZN18IOMemoryDescriptor19withPhysicalAddressEyyj",
+      "evidence": "cross_kext_r3(9x)"
+    },
+    {
+      "original": "0xfffffe0008831500",
+      "original_size": 244,
+      "original_sha256": "42919ff84e0e2e470e4d5a1f5aeb03bd122e3b5374a28b2f25d365da84e0fab5",
+      "native_symbol": "__ZN18IOMemoryDescriptor17withAddressRangesEP14IOVirtualRangejjP4task",
+      "evidence": "cross_kext_r3(1x)"
+    },
+    {
+      "original": "0xfffffe00088315f4",
+      "original_size": 244,
+      "original_sha256": "79d53b31ef8d6423180afdb9686145b24f1362ae3a472e7c2093a9d9a16df1e3",
+      "native_symbol": "__ZN18IOMemoryDescriptor11withOptionsEPvjjP4taskjP8IOMapper",
+      "evidence": "TU span [IOMemoryDescriptor::withAddressRanges..withPersistentMemoryDescriptor]"
+    },
+    {
+      "original": "0xfffffe00088318b4",
+      "original_size": 12,
+      "original_sha256": "6240b6a6309c0e043e5ba016cc8eb9ee21d5247fabbea77e52c9cae3e90b0e38",
+      "native_symbol": "__ZN18IOMemoryDescriptor8getFlagsEv",
+      "evidence": "cross_kext_r3(2x)"
+    },
+    {
+      "original": "0xfffffe0008831d10",
+      "original_size": 640,
+      "original_sha256": "4e7ef7f8ecededfc48aebb4daa2fd4bc8dba15d138b2f40ae0de7d8b0c9827a3",
+      "native_symbol": "__ZN18IOMemoryDescriptor15getDMAMapLengthEPy",
+      "evidence": "cross_kext_r3(6x)"
+    },
+    {
+      "original": "0xfffffe000885e580",
+      "original_size": 100,
+      "original_sha256": "8b38c75e29638b21788151529f218ab796fe3c7ee2dd458950ea1d75fbd1e04a",
+      "native_symbol": "__ZN12IOUserClient27copyObjectForPortNameInTaskEP4taskjPP8OSObject",
+      "evidence": "unique_masked_body_22G100"
+    },
+    {
+      "original": "0xfffffe000886a930",
+      "original_size": 180,
+      "original_sha256": "bd36b8b7813479493b0e47a90a65aab4c98b8aba0d318abfe7d21308fb2c43a5",
+      "native_symbol": "__ZN17IOSharedDataQueue12withCapacityEj",
+      "evidence": "cross_kext_r3(2x)"
+    },
+    {
+      "original": "0xfffffe000886a9e4",
+      "original_size": 196,
+      "original_sha256": "8f84462ac63911c82bd60dfcbc2e24fee32ffdea98f728e8e30e98c443161691",
+      "native_symbol": "__ZN17IOSharedDataQueue11withEntriesEjj",
+      "evidence": "cross_kext_r3(2x)"
+    },
+    {
+      "original": "0xfffffe000886d6f4",
+      "original_size": 720,
+      "original_sha256": "776bf00865cfaa2034eadfd7d88f9b1d50c6ef7aeadfeb853789d36572bcd319",
+      "native_symbol": "__ZN10IOReporter16updateAllReportsEP5OSSetP19IOReportChannelListjPvS4_",
+      "evidence": "cross_kext_r3(3x)"
+    },
+    {
+      "original": "0xfffffe000886d9c4",
+      "original_size": 304,
+      "original_sha256": "2561a08bfcf5ca8423531148f7cdec1bbcd7170fffbb78fd59fcf5faddd5383b",
+      "native_symbol": "__ZN10IOReporter12updateReportEP19IOReportChannelListjPvS2_",
+      "evidence": "cross_kext_r3(1x)"
+    },
+    {
+      "original": "0xfffffe000886daf4",
+      "original_size": 732,
+      "original_sha256": "24594eb5d37cbfda2d2e7bb977e0d852ba535e0fc36d8f021e33cfc970be1d54",
+      "native_symbol": "__ZN10IOReporter10addChannelEyPKc",
+      "evidence": "cross_kext_r3(9x)"
+    },
+    {
+      "original": "0xfffffe000886eebc",
+      "original_size": 204,
+      "original_sha256": "c6943bb6ef86e96484ee4b5e51485de4b3b290ffad82a3084720fd140e493eb4",
+      "native_symbol": "__ZN16IOSimpleReporter4withEP9IOServicety",
+      "evidence": "cross_kext_r3(8x)"
+    },
+    {
+      "original": "0xfffffe000886f098",
+      "original_size": 280,
+      "original_sha256": "87524e7fefcb388b4a6129f8c3d5db4c8f27b60dc32d48e426c438172a3d522d",
+      "native_symbol": "__ZN16IOSimpleReporter14incrementValueEyx",
+      "evidence": "cross_kext_r3(3x)"
+    },
+    {
+      "original": "0xfffffe0008870a94",
+      "original_size": 228,
+      "original_sha256": "c770d0be36b3603f7ca4ac89e7ba683a76e56fddeea85fa7c37c7685b83ab07f",
+      "native_symbol": "__ZN15IOStateReporter4withEP9IOServicetiy",
+      "evidence": "cross_kext_r3(3x)"
+    },
+    {
+      "original": "0xfffffe00088729ac",
+      "original_size": 336,
+      "original_sha256": "0191b7b7f0e1fbe59998439d692f22e71f736a786c580e88531a3752192f21cc",
+      "native_symbol": "__ZN19IOHistogramReporter4withEP9IOServicetyPKcyiP24IOHistogramSegmentConfig",
+      "evidence": "unique_masked_body_22G100"
+    },
+    {
+      "original": "0xfffffe0008873b10",
+      "original_size": 344,
+      "original_sha256": "1bca6228c9884c3c366d5a1858f92e6792cd0abcf02d1348564487b95d5b5d88",
+      "native_symbol": "__ZN14IOReportLegend4withEP7OSArray",
+      "evidence": "cross_kext_r3(2x)"
+    },
+    {
+      "original": "0xfffffe0008874ea8",
+      "original_size": 388,
+      "original_sha256": "2da4d9a84d02209e646a0a696b042f8865b43de274c00b763cc5ddb0c5e66bf5",
+      "native_symbol": "_strtoq",
+      "evidence": "cross_kext_r3(6x)"
+    },
+    {
+      "original": "0xfffffe00088c759c",
+      "original_size": 80,
+      "original_sha256": "b90c5ad3df085c07806ab2a2b8a86d31d1e5c7590dc81bee579a29dc79384568",
+      "native_symbol": "__ZN14IOPMrootDomain18releasePMAssertionEy",
+      "evidence": "cross_kext_r3(4x)"
+    },
+    {
+      "original": "0xfffffe00088cb5e0",
+      "original_size": 36,
+      "original_sha256": "5b88ed3a26be96da08726b560f18f55e0396a8ad9b4f98f3ae433fcffb16d31c",
+      "native_symbol": "_PE_parse_boot_argn",
+      "evidence": "cross_kext_r3(292x)"
+    },
+    {
+      "original": "0xfffffe00088fb7ac",
+      "original_size": 160,
+      "original_sha256": "509896b6f2bf8293cf2234862f07a1389f186350bc054a75c7b843782b3b10b3",
+      "native_symbol": "_panic_with_options",
+      "evidence": "cross_kext_r3(5x)"
+    }
+  ],
+  "data": [
+    {
+      "original": "0xfffffe0007041c10",
+      "native_symbol": "_PE_arm_debug_panic_hook",
+      "evidence": "cross_kext_adrp_r1(1x)"
+    },
+    {
+      "original": "0xfffffe000ade5130",
+      "native_symbol": "_vnop_getnamedstream_desc",
+      "evidence": "TU span [_vnop_verify_desc.._max_kfs_events] +0x100"
+    },
+    {
+      "original": "0xfffffe000ade5170",
+      "native_symbol": "_vnop_makenamedstream_desc",
+      "evidence": "TU span [_vnop_verify_desc.._max_kfs_events] +0x140"
+    },
+    {
+      "original": "0xfffffe000ade51b0",
+      "native_symbol": "_vnop_removenamedstream_desc",
+      "evidence": "TU span [_vnop_verify_desc.._max_kfs_events] +0x180"
+    },
+    {
+      "original": "0xfffffe000adf37ec",
+      "native_symbol": "_gPESerialBaud",
+      "evidence": "cross_kext_adrp_r2(1x)"
+    },
+    {
+      "original": "0xfffffe000ae03688",
+      "native_symbol": "_kext_assertions_enable",
+      "evidence": "TU span [_debugger_current_op.._audio_active]"
+    },
+    {
+      "original": "0xfffffe000ae56d80",
+      "native_symbol": "_tk_rawcc",
+      "evidence": "cross_kext_adrp_r2(1x)"
+    },
+    {
+      "original": "0xfffffe000ae56d88",
+      "native_symbol": "_tk_nin",
+      "evidence": "cross_kext_adrp_r2(1x)"
+    },
+    {
+      "original": "0xfffffe000ae58f50",
+      "native_symbol": "_gIOParentMatchKey",
+      "evidence": "cross_kext_adrp_r1(1x)"
+    },
+    {
+      "original": "0xfffffe000ae58fb0",
+      "native_symbol": "_gIOKitDebugKey",
+      "evidence": "cross_kext_adrp_r2(1x)"
+    },
+    {
+      "original": "0xfffffe000ae59a50",
+      "native_symbol": "_gIOInterruptControllersKey",
+      "evidence": "cross_kext_adrp_r2(2x)"
+    },
+    {
+      "original": "0xfffffe000ae5a3b8",
+      "native_symbol": "_gIOPublishNotification",
+      "evidence": "cross_kext_adrp_r2(9x)"
+    },
+    {
+      "original": "0xfffffe000ae5a3c0",
+      "native_symbol": "_gIOFirstPublishNotification",
+      "evidence": "cross_kext_adrp_r2(4x)"
+    },
+    {
+      "original": "0xfffffe000ae5a3c8",
+      "native_symbol": "_gIOFirstMatchNotification",
+      "evidence": "cross_kext_adrp_r2(3x)"
+    },
+    {
+      "original": "0xfffffe000ae5aea0",
+      "native_symbol": "_gIOAllCPUInitializedKey",
+      "evidence": "cross_kext_adrp_r2(2x)"
+    },
+    {
+      "original": "0xfffffe000ae5aea8",
+      "native_symbol": "_gIOInterruptSpecifiersKey",
+      "evidence": "cross_kext_adrp_r2(4x)"
+    },
+    {
+      "original": "0xfffffe000ae5aeb8",
+      "native_symbol": "_gIOPropertyMatchKey",
+      "evidence": "cross_kext_adrp_r2(5x)"
+    }
+  ]
+}

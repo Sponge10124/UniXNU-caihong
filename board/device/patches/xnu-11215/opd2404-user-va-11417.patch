@@ -1,0 +1,14 @@
+diff --git a/pexpert/pexpert/arm64/BCM2837.h b/pexpert/pexpert/arm64/BCM2837.h
+index 2ee1427..eccb0a8 100644
+--- a/pexpert/pexpert/arm64/BCM2837.h
++++ b/pexpert/pexpert/arm64/BCM2837.h
+@@ -27,7 +27,9 @@
+ #define __ARM_VFP__               4
+ #define __ARM_COHERENT_CACHE__    1
+ #define __ARM_DEBUG__             7
++#if !defined(XNU_BOARD_OPD2404) || !XNU_BOARD_OPD2404
+ #define __ARM64_PMAP_SUBPAGE_L1__ 1
++#endif
+ /* sheng: the ADT marks E/P clusters, scheduled by Edge. */
+ #define __ARM_AMP__               1
+ 

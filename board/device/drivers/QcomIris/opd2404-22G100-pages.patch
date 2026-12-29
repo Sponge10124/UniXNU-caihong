@@ -1,0 +1,106 @@
+--- a/PadIrisVideoProbe.cpp
++++ b/PadIrisVideoProbe.cpp
+@@ -148,6 +148,10 @@
+ struct TablePages {
+     struct Page { uint64_t physical; volatile uint64_t *mapping; IOBufferMemoryDescriptor *memory; };
+     Page *pages = nullptr;
++    Page initial[3] = {};
++    uint64_t firstPA = 0;
++    uint8_t *firstVA = nullptr;
++    IOBufferMemoryDescriptor *owner = nullptr;
+     size_t count = 0, capacity = 0;
+     uint64_t limit = 0;
+     ArmSmmu4KTablePages provider = {};
+@@ -167,28 +171,56 @@
+     {
+         auto *self = static_cast<TablePages *>(cookie);
+         if (self->boot.restricted) return self->boot.take(physical, mapping) ? 0 : 1;
++        const bool initial = self->count < 3;
++        if (!self->pages) {
++            self->pages = self->initial;
++            self->capacity = 3;
++        }
+         if (self->count == self->capacity) {
+-            const size_t size = self->capacity ? self->capacity * 2 : 64;
+-            Page *made = IONewData(Page, size);
++            const size_t size = self->capacity < 64 ? 64 : self->capacity * 2;
++            Page *made = IONew(Page, size);
+             if (!made) return 1;
+-            if (self->count) memcpy(made, self->pages, sizeof(Page) * self->count);
+-            if (self->pages) IODeleteData(self->pages, Page, self->capacity);
++            memcpy(made, self->pages, sizeof(Page) * self->count);
++            if (self->pages != self->initial) IODelete(self->pages, Page, self->capacity);
+             self->pages = made;
+             self->capacity = size;
+         }
+-        IOBufferMemoryDescriptor *page = IOBufferMemoryDescriptor::inTaskWithPhysicalMask(kernel_task,
+-            (IOOptionBits)kIODirectionInOut | (IOOptionBits)kIOMemoryPhysicallyContiguous | (IOOptionBits)kIOMemoryMapperNone,
+-            4096, (self->limit - 1) & ~UINT64_C(4095));
+-        if (!page) return 1;
+-        if (page->prepare() != kIOReturnSuccess) { page->release(); return 1; }
+-        IOByteCount length = 0;
+-        const addr64_t at = page->getPhysicalSegment(0, &length, kIOMemoryMapperNone);
+-        void *virt = page->getBytesNoCopy();
+-        if (!at || (at & 4095) || at >= self->limit || length < 4096 || !virt) {
+-            page->complete(); page->release(); return 1;
+-        }
+-        memset(virt, 0, 4096);
+-        cleanToPoc(virt, 4096);
++        // One wired 16 KiB host page contains three distinct 4 KiB tables.
++        // Nothing in the last quarter is ever handed out as media memory.
++        // Check the full physical span before publishing even the first PA.
++        IOBufferMemoryDescriptor *page = nullptr;
++        uint64_t at = 0;
++        void *virt = nullptr;
++        if (initial && self->count) {
++            page = self->owner;
++            at = self->firstPA + 4096 * self->count;
++            virt = self->firstVA + 4096 * self->count;
++        } else {
++            if (initial) progress(22);
++            const size_t size = initial ? 16384 : 4096;
++            page = IOBufferMemoryDescriptor::inTaskWithOptions(kernel_task,
++                (IOOptionBits)kIODirectionInOut | (IOOptionBits)kIOMemoryMapperNone, size, 16384);
++            if (!page) return 1;
++            if (initial) progress(23);
++            if (page->prepare() != kIOReturnSuccess) { page->release(); return 1; }
++            if (initial) progress(24);
++            IOByteCount length = 0;
++            at = page->getPhysicalSegment(0, &length, kIOMemoryMapperNone);
++            virt = page->getBytesNoCopy();
++            if (!at || (at & (size - 1)) || at >= self->limit || self->limit - at < size ||
++                length < size || !virt || (reinterpret_cast<uintptr_t>(virt) & 4095)) {
++                page->complete(); page->release(); return 1;
++            }
++            if (initial) progress(25);
++            memset(virt, 0, size);
++            cleanToPoc(virt, size);
++            if (initial) {
++                self->owner = page;
++                self->firstPA = at;
++                self->firstVA = static_cast<uint8_t *>(virt);
++                progress(26);
++            }
++        }
+         const size_t i = self->lowerBound(at);
+         memmove(self->pages + i + 1, self->pages + i, sizeof(Page) * (self->count - i));
+         self->pages[i] = {at, static_cast<volatile uint64_t *>(virt), page};
+@@ -659,12 +691,17 @@
+     const unsigned code = (smmuRead(nullptr, 0x28) >> 4) & 15;
+     const unsigned output = code < 6 ? oas[code] : 0;
+     if (!output) { fail(StDomain, -ENOTSUP); return false; }
++    progress(21);
+     v.tables.limit = UINT64_C(1) << output;
+     v.tables.provider = {&v.tables, TablePages::allocate, TablePages::find, TablePages::overlaps};
+     const struct qcom_iris_mmu_memory alloc = {nullptr, hostAllocate, hostRelease};
+     const ArmSmmu4KLiveVisibility visibility = {nullptr, publishTable};
+     int rc = qcom_iris_mmu_prepare(&v.mmu, &alloc, &v.tables.provider, &visibility, output);
+-    if (!rc) rc = qcom_iris_mmu_reserve_boot(&v.mmu);
++    if (!rc) {
++        progress(27);
++        rc = qcom_iris_mmu_reserve_boot(&v.mmu);
++        if (!rc) progress(28);
++    }
+     if (!rc && !v.tables.boot.warm([](uint64_t *pa, volatile uint64_t **va) {
+             return TablePages::allocate(&v.tables, pa, va);
+         })) rc = -ENOMEM;

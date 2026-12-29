@@ -1,0 +1,28 @@
+diff --git a/osfmk/vm/vm_sanitize.c b/osfmk/vm/vm_sanitize.c
+--- a/osfmk/vm/vm_sanitize.c
++++ b/osfmk/vm/vm_sanitize.c
+@@ -1308,7 +1308,7 @@
+ 	static_assert(sizeof(type_ut) == sizeof(type_t));               \
+ 	static_assert(__alignof__(type_ut) == __alignof__(type_t));     \
+                                                                         \
+-	__attribute__((used, noinline))                                 \
++	__attribute__((used, noinline, no_sanitize("undefined")))       \
+ 	static type_ut                                                  \
+ 	vm_sanitize_test_##type_ut##_callee(                            \
+ 	        type_ut u0,  type_ut u1,  type_ut u2,  type_ut u3,      \
+@@ -1363,6 +1363,7 @@
+ 
+ /* Verify type_t actual parameters passed to type_ut formal parameters */
+ #define TEST_UT_TYPE_ABI_T_CALLER(type_t, type_ut, equal, t_arg)        \
++	__attribute__((no_sanitize("undefined")))                       \
+ 	static void                                                     \
+ 	vm_sanitize_test_##type_t##_abi(                                \
+ 	        bool *out_params_ok,                                    \
+@@ -1380,6 +1381,7 @@
+ 
+ /* Verify type_ut actual parameters passed to type_ut formal parameters */
+ #define TEST_UT_TYPE_ABI_UT_CALLER(type_t, type_ut, equal, t_arg)       \
++	__attribute__((no_sanitize("undefined")))                       \
+ 	static void                                                     \
+ 	vm_sanitize_test_##type_ut##_abi(                               \
+ 	        bool *out_params_ok,                                    \

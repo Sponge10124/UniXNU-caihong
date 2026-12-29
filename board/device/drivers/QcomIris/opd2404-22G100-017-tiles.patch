@@ -1,0 +1,786 @@
+--- a/kernel/VtWire.h
++++ b/kernel/VtWire.h
+@@ -419,6 +419,12 @@
+     void s32(uint32_t key, int32_t v) { uint8_t b[4]; put32(b, uint32_t(v)); para(key, cc("=s32"), b, 4); }
+     void u32(uint32_t key, uint32_t v) { uint8_t b[4]; put32(b, v); para(key, cc("=u32"), b, 4); }
+     void s64(uint32_t key, int64_t v) { uint8_t b[8]; put64(b, uint64_t(v)); para(key, cc("=s64"), b, 8); }
++    void tileSize(uint32_t key, uint32_t w, uint32_t h) {
++        uint8_t size[8];
++        put32(size, w);
++        put32(size + 4, h);
++        para(key, cc("=32s"), size, sizeof size);
++    }
+     void uuid(uint32_t key, const uint8_t *u) { para(key, cc("=uui"), u, 16); }
+     void uuids(uint32_t key, const uint8_t *u, uint32_t count) { para(key, cc("=uu+"), u, 16 * count); }   // a CFUUID array
+     void plist(uint32_t key, const Plist &p, int top) {
+--- a/kernel/VtHost.cpp
++++ b/kernel/VtHost.cpp
+@@ -48,6 +48,7 @@
+ #include <kern/thread.h>
+ #include <stdarg.h>
+ #include "VtWire.h"
++#include "OpdTiles017.h"
+ #include "IrisMedia.h"
+ #include <pexpert/pexpert.h>
+ 
+@@ -444,6 +445,10 @@
+     unsigned knownCount = 0;
+     unsigned knownNext = 0;
+ 
++    // A separate VT tile session. Hardware timestamps are ordinals, never
++    // the guest's opaque 64-bit sourceTileRefCon.
++    bool tiles = false;
++    int32_t tileError = 0;
+     // Encoder properties set via eset/emul before or during streaming.
+     uint32_t encBitrate = 0;
+     uint32_t encBitratePeak = 0;
+@@ -473,6 +478,8 @@
+         SurfaceView view;
+         bool fed;
+         bool forceKey;
++        int64_t tileToken;
++        uint64_t tileRequest, tileDeadline;
+     } frames[64];
+     unsigned frameHead = 0, frameTail = 0;
+     // The stream's parameter sets (Annex B NAL units, without start codes) and whether the guest has the description made of them.
+@@ -491,6 +498,7 @@
+ };
+ 
+ struct Client {
++    bool transportClosed = false;
+     void *transport;
+     bool (*send)(void *transport, const uint8_t *bytes, uint32_t size);
+     task_t task;
+@@ -515,6 +523,18 @@
+     IOLockLock(gTableLock);
+     for (Session *&slot : gTable) if (slot == s) slot = nullptr;
+     IOLockUnlock(gTableLock);
++}
++
++// Called under the session lock. Latch errors at receipt, including
++// during a TEcd wait, before the worker can consume a later CAPTURE.
++void enqueueMediaEvent(Session *s, const Event &e) {
++    const bool full = s->eventHead - s->eventTail >= 64;
++    if (s->tiles && (full || e.kind == MediaEvtError ||
++                    (e.kind == MediaEvtDqbuf && (e.flags & BufFlagError)))) {
++        if (!s->tileError) s->tileError = -12912;
++        IOLockWakeup(s->lock, &s->replied, false);
++    }
++    if (!full) s->events[s->eventHead++ % 64] = e;
+ }
+ 
+ // The device's events (with its lock held): copied into their session's ring.
+@@ -537,7 +557,7 @@
+     for (Session *s : gTable) {
+         if (!s || !s->open || s->device != device || s->v4l2 != session) continue;
+         IOLockLock(s->lock);
+-        if (s->eventHead - s->eventTail < 64) s->events[s->eventHead++ % 64] = e;
++        enqueueMediaEvent(s, e);
+         IOLockUnlock(s->lock);
+         IOLockWakeup(s->lock, &s->events, false);
+     }
+@@ -746,6 +766,7 @@
+ 
+ // --- Messages to the guest -----------------------------------------------------------------------------------------------
+ bool sendToGuest(Client *c, const Writer &w, const uint8_t *buffer) {
++    if (__atomic_load_n(&c->transportClosed, __ATOMIC_ACQUIRE)) return false;
+     if (!w.ok()) { failed(20, int32_t(w.size())); return false; }
+     vt_host_replies = vt_host_replies + 1;
+     return c->send(c->transport, buffer, w.size());
+@@ -766,11 +787,16 @@
+     s->replied = false;
+     s->replyHasSurface = false;
+     IOLockUnlock(s->lock);
+-    if (!sendToGuest(s->client, w, buffer)) return false;
++    if (!sendToGuest(s->client, w, buffer)) {
++        IOLockLock(s->lock);
++        s->awaitedRequest = 0;
++        IOLockUnlock(s->lock);
++        return false;
++    }
+     IOLockLock(s->lock);
+     AbsoluteTime deadline;
+     clock_interval_to_deadline(2000, kMillisecondScale, &deadline);
+-    while (!s->replied && !s->stopping && !s->evict)
++    while (!s->replied && !s->stopping && !s->evict && !(s->tiles && s->tileError))
+         if (IOLockSleepDeadline(s->lock, &s->replied, deadline, THREAD_UNINT) == THREAD_TIMED_OUT) break;
+     const bool replied = s->replied;
+     s->awaitedRequest = 0;
+@@ -1267,12 +1293,13 @@
+     return n;
+ }
+ 
+-void requeueCapture(Session *s, unsigned index) {
++bool requeueCapture(Session *s, unsigned index) {
+     V4l2Buffer b = {};
+     b.index = index; b.type = TypeCaptureMplane;
+     const int r = queueBuffer(s, b, s->capture[index]);
+-    if (r) failed(54, r);
+-    else s->capture[index].queued = true;
++    if (r) { failed(54, r); return false; }
++    s->capture[index].queued = true;
++    return true;
+ }
+ 
+ // Select temporal layers from the requested delivery limit and measured period.
+@@ -1833,7 +1860,7 @@
+         const int extensions = p->dict(keys, values, kc);
+         const uint64_t request = __atomic_fetch_add(&s->nextHostRequest, 1, __ATOMIC_RELAXED);
+         Writer w(message, 4096);
+-        w.header(cc("Efds"), FlagHostRequest, s->uuid, request);
++        w.header(s->tiles ? cc("TEcd") : cc("Efds"), FlagHostRequest, s->uuid, request);
+         w.s32(cc(",cod"), int32_t(s->codec));
+         w.s32(cc(",wdt"), int32_t(s->width));
+         w.s32(cc(",hgt"), int32_t(s->height));
+@@ -1847,11 +1874,42 @@
+ }
+ 
+ // Eemt: one coded frame (length-prefixed NAL units), or a frame dropped (data null).
++// Delay etil's acceptance until a real independent picture and hvcC exist.
++// Never block in the user client's message handler, which also carries
++// replies to TEcd and TEem. On rejection VT emits its own error callback.
++// s->lock held. The request deadline also applies while the guest is
++// creating a format description and while the sample is being serialized.
++int tileStatusLocked(Session *s, const Session::Frame &f) {
++    if (s->stopping || __atomic_load_n(&s->client->transportClosed, __ATOMIC_ACQUIRE)) return -12903;
++    if (s->tileError) return s->tileError;
++    return mach_absolute_time() >= f.tileDeadline ? -12912 : 0;
++}
++
++bool answerTile(Session *s, uint64_t request, int error) {
++    uint8_t bytes[128];
++    Writer w(bytes, sizeof bytes);
++    opdtiles::reply(w, s->uuid, request, error);
++    return sendToGuest(s->client, w, bytes);
++}
++
++void rejectTile(Session *s, uint64_t request, int error) {
++    IOLockLock(s->lock);
++    s->tileError = error;
++    IOLockUnlock(s->lock);
++    failed(104, error);
++    answerTile(s, request, error);
++}
++
+ void emitEncoded(Session *s, const Session::Frame &f, const uint8_t *data, uint32_t size, bool key, int32_t error) {
+     const uint32_t capacity = size + 4096;
+     uint8_t *sbuf = static_cast<uint8_t *>(IOMalloc(capacity));
+     uint8_t *message = static_cast<uint8_t *>(IOMalloc(MaxGuestMessage));
+-    if (!sbuf || !message) { if (sbuf) IOFree(sbuf, capacity); if (message) IOFree(message, MaxGuestMessage); return; }
++    if (!sbuf || !message) {
++        if (sbuf) IOFree(sbuf, capacity);
++        if (message) IOFree(message, MaxGuestMessage);
++        if (s->tiles) rejectTile(s, f.tileRequest, -12904);
++        return;
++    }
+     uint32_t sbufSize = 0;
+     if (data) {
+         AtomOut a(sbuf, capacity);
+@@ -1907,21 +1965,45 @@
+         a.end(array);
+         a.end(sary);
+         a.end(top);
+-        if (!a.ok()) { failed(82, int32_t(size)); error = -12902; }
++        if (!a.ok() || (s->tiles && (!recordSize || recordSize > 464))) { failed(82, int32_t(size)); error = -12902; }
+         else sbufSize = a.size();
+     }
+     // The head parameters, then the sample buffer in pieces of what fits a message.
+     const uint64_t request = __atomic_fetch_add(&s->nextHostRequest, 1, __ATOMIC_RELAXED);
++    if (s->tiles) {
++        IOLockLock(s->lock);
++        const int status = tileStatusLocked(s, f);
++        IOLockUnlock(s->lock);
++        if (status || !sbufSize || error || !key) {
++            rejectTile(s, f.tileRequest, status ? status : (error ? error : -12912));
++            IOFree(sbuf, capacity);
++            IOFree(message, MaxGuestMessage);
++            return;
++        }
++        if (!answerTile(s, f.tileRequest, 0)) {
++            // The transport has its own bounded enqueue. Never retry
++            // after client close or answer the same request twice.
++            IOLockLock(s->lock);
++            s->tileError = -12912;
++            IOLockUnlock(s->lock);
++            IOFree(sbuf, capacity);
++            IOFree(message, MaxGuestMessage);
++            return;
++        }
++    }
++    bool delivered = false;
+     uint32_t sent = 0;
+     bool first = true;
+     for (;;) {
++        if (__atomic_load_n(&s->client->transportClosed, __ATOMIC_ACQUIRE)) break;
+         Writer w(message, MaxGuestMessage);
+         const uint32_t room = first ? MaxGuestMessage - 48 - 24 - 20 - 20 - 32 - 16 : MaxGuestMessage - 48 - 16;
+         const uint32_t chunk = sbufSize - sent < room ? sbufSize - sent : room;
+         const bool last = sent + chunk == sbufSize;
+-        w.header(cc("Eemt"), last ? FlagHostRequest : 0x10, s->uuid, last ? request : 0);
++        w.header(s->tiles ? cc("TEem") : cc("Eemt"), last ? FlagHostRequest : 0x10, s->uuid, last ? request : 0);
+         if (first) {
+-            w.s64(cc(",frm"), f.frame);
++            if (s->tiles) w.s64(cc(",til"), f.tileToken);
++            else w.s64(cc(",frm"), f.frame);
+             w.s32(cc(",err"), error);
+             w.u32(cc(",efl"), error ? 3 : 1);   // kVTEncodeInfo_Asynchronous, | FrameDropped
+             w.uuid(cc(",uui"), f.uuid);
+@@ -1959,7 +2041,8 @@
+             }
+             s->awaitedRequest = 0;
+             IOLockUnlock(s->lock);
+-            if (replied && !error) vt_host_frames_out = vt_host_frames_out + 1;
++            delivered = replied && !error && (!s->tiles || !s->replyError);
++            if (delivered) vt_host_frames_out = vt_host_frames_out + 1;
+             if (!replied) failed(83, sentOk ? int32_t(request) : -1);
+             break;
+         }
+@@ -1971,6 +2054,14 @@
+     }
+     IOFree(sbuf, capacity);
+     IOFree(message, MaxGuestMessage);
++    if (s->tiles && !delivered) {
++        // etil has already been accepted. Do not cause a second callback
++        // by answering it again. Fail the session and its completion.
++        failed(105, -12912);
++        IOLockLock(s->lock);
++        s->tileError = -12912;
++        IOLockUnlock(s->lock);
++    }
+ }
+ 
+ // The oldest frame not yet fed, into a free OUTPUT buffer as tightly packed NV12 (the lock held, released for the copy).
+@@ -2000,7 +2091,7 @@
+     const bool src10 = (view.format == cc("x420") || view.format == cc("xf20"));
+     const bool src8Yuv = (view.format == cc("420v") || view.format == cc("420f"));
+     const bool srcBgra = (view.format == cc("BGRA"));
+-    const bool layoutMatches = (view.planes == 2) && (s->encTenBit ? src10 : src8Yuv) &&
++    const bool layoutMatches = !s->tiles && (view.planes == 2) && (s->encTenBit ? src10 : src8Yuv) &&
+         view.plane[0].offset == 0 && view.plane[0].bytesPerRow == stride &&
+         view.plane[1].offset == uint64_t(stride) * scanline && view.plane[1].bytesPerRow == stride &&
+         view.size >= need && need <= out.length;
+@@ -2031,7 +2122,19 @@
+     }
+     IOMemoryMap *map = prepared ? memory->createMappingInTask(kernel_task, 0, kIOMapAnywhere) : nullptr;
+     const uint8_t *surface = map ? reinterpret_cast<const uint8_t *>(map->getVirtualAddress()) : nullptr;
+-    if (surface && need <= out.length) {
++    if (s->tiles) {
++        // No direct scan through a canvas. Every tile, even an edge tile,
++        // receives an independent, fully initialized linear input buffer.
++        if (!opdtiles::copy(view, surface, out.bytes, out.length, stride, scanline)) {
++            OSSafeReleaseNULL(map);
++            if (memory) { if (prepared) memory->complete(); memory->release(); }
++            failed(102, -12905);
++            IOLockLock(s->lock);
++            out.queued = false;
++            s->tileError = -12905;
++            return true;
++        }
++    } else if (surface && need <= out.length) {
+         if (srcBgra && !s->encTenBit) {
+             // Single-plane BGRA -> NV12 (BT.709 video range, integer-only kernel math).
+             const uint32_t rows = h < view.plane[0].height ? h : uint32_t(view.plane[0].height);
+@@ -2154,7 +2257,7 @@
+     b.plane.bytesused = need;
+     const int r = queueBuffer(s, b, out);
+     IOLockLock(s->lock);
+-    if (r) { failed(85, r); out.queued = false; }
++    if (r) { failed(85, r); out.queued = false; if (s->tiles) s->tileError = -12912; }
+     return true;
+ }
+ 
+@@ -2170,6 +2273,17 @@
+     f->frame = INT64_MIN;
+     while (s->frameTail != s->frameHead && s->frames[s->frameTail % 64].frame == INT64_MIN) ++s->frameTail;
+     IOLockUnlock(s->lock);
++}
++
++void endEncodeDrain(Session *s);
++
++void recycleEncoderCapture(Session *s, unsigned index, uint32_t flags) {
++    if (flags & BufFlagLast) endEncodeDrain(s);
++    if (!requeueCapture(s, index) && s->tiles) {
++        IOLockLock(s->lock);
++        if (!s->tileError) s->tileError = -12912;
++        IOLockUnlock(s->lock);
++    }
+ }
+ 
+ // A coded CAPTURE buffer: its parameter sets kept, its picture handed over.
+@@ -2182,10 +2296,19 @@
+     }
+     const uint32_t avccCap = bytesused + nalCount * 4u + 64u;
+     uint8_t *avcc = static_cast<uint8_t *>(IOMalloc(avccCap));
+-    if (!avcc) return;
++    if (!avcc) {
++        if (s->tiles) {
++            IOLockLock(s->lock);
++            s->tileError = -12904;
++            IOLockUnlock(s->lock);
++            recycleEncoderCapture(s, index, flags);
++        }
++        return;
++    }
+     const uint8_t *p = base;
+     uint32_t avccSize = 0;
+     bool picture = false, key = flags & BufFlagKeyframe;
++    bool independent = true;
+     const bool hevc = hevcSession(s);
+     while (p < end) {
+         // The next start code, then the NAL unit up to the one after it.
+@@ -2205,6 +2328,7 @@
+         else if (hevc ? type == 33 : type == 7) { set = s->sps; setSize = &s->spsSize; }
+         else if (hevc ? type == 34 : type == 8) { set = s->pps; setSize = &s->ppsSize; }
+         if (set) {
++            if (s->tiles && n > 256) { independent = false; *setSize = 0; s->describedToGuest = false; }
+             if (n <= 256 && (n != *setSize || memcmp(set, nal, n))) {
+                 memcpy(set, nal, n);
+                 *setSize = n;
+@@ -2214,6 +2338,7 @@
+         }
+         if (hevc ? (type == 35) : (type == 9)) continue;   // access unit delimiters
+         const bool vcl = hevc ? type < 32 : (type >= 1 && type <= 5);
++        if (s->tiles && vcl && (n < 3 || type < 16 || type > 21)) independent = false;
+         if (vcl) { picture = true; if (hevc ? (type >= 16 && type <= 21) : type == 5) key = true; }
+         if (avccSize + 4u + n > avccCap) break;
+         const uint8_t length[4] = {uint8_t(n >> 24), uint8_t(n >> 16), uint8_t(n >> 8), uint8_t(n)};
+@@ -2221,13 +2346,22 @@
+         memcpy(avcc + avccSize + 4, nal, n);
+         avccSize += 4 + n;
+     }
++    // The sample and parameter sets no longer alias CAPTURE. Check the
++    // return of its slot before accepting this tile, even for the last one.
++    if (s->tiles) recycleEncoderCapture(s, index, flags);
+     IOLockLock(s->lock);
+     Session::Frame *f = picture ? findFrame(s, frame) : nullptr;
++    const int status = s->tiles && f ? tileStatusLocked(s, *f) : 0;
+     IOLockUnlock(s->lock);
+     if (picture && !f) failed(86, int32_t(frame));
+     if (f) {
+-        if (!s->describedToGuest) s->describedToGuest = describeToGuest(s);
+-        emitEncoded(s, *f, avcc, avccSize, key, 0);
++        if (!status && !s->describedToGuest) s->describedToGuest = describeToGuest(s);
++        if (s->tiles && (status || !independent || !s->describedToGuest)) {
++            IOLockLock(s->lock);
++            const int reason = tileStatusLocked(s, *f);
++            IOLockUnlock(s->lock);
++            rejectTile(s, f->tileRequest, reason ? reason : -12912);
++        } else emitEncoded(s, *f, avcc, avccSize, key, 0);
+         retireFrame(s, f);
+     }
+     IOFree(avcc, avccCap);
+@@ -2240,8 +2374,27 @@
+ 
+ // ecfr's answer, once every frame given is handed over: a codec that keeps frames back is drained; at the deadline the frames
+ // still out are handed over dropped. The lock held.
++// The first synchronous etil can be the only picture. A missing firmware
++// completion cannot be allowed to wait for ecti, which the guest has not
++// yet been able to issue. Called on the encoder worker with s->lock held.
++void expireTiles(Session *s) {
++    while (s->frameTail != s->frameHead) {
++        Session::Frame &f = s->frames[s->frameTail % 64];
++        if (f.frame == INT64_MIN) { ++s->frameTail; continue; }
++        if (!s->tileError && mach_absolute_time() < f.tileDeadline) break;
++        if (!s->tileError) s->tileError = -12912;
++        ++s->frameTail;
++        const uint64_t request = f.tileRequest;
++        const int error = s->tileError;
++        IOLockUnlock(s->lock);
++        rejectTile(s, request, error);
++        IOLockLock(s->lock);
++    }
++}
++
+ void answerEncodeFinish(Session *s) {
+     if (!s->finishWanted) return;
++    if (s->tiles && s->stopping) return;
+     bool fedAll = true;
+     for (unsigned i = s->frameTail; i != s->frameHead; ++i) if (!s->frames[i % 64].fed) fedAll = false;
+     const bool pending = s->frameTail != s->frameHead;
+@@ -2263,12 +2416,16 @@
+         IOLockLock(s->lock);
+     }
+     Header h;
+-    h.type = cc("ecfr");
++    h.type = s->tiles ? cc("ecti") : cc("ecfr");
+     memcpy(h.uuid, s->uuid, 16);
+     h.request = s->finishRequest;
+     s->finishWanted = false;
++    const int error = s->tiles ? s->tileError : 0;
++    const bool logTiles = s->tiles;
++    const unsigned count = s->frameTail;
+     IOLockUnlock(s->lock);
+-    replyStatus(s->client, h, 0);
++    if (logTiles) IOLog("vt-tiles017: ecti retired=%u rc=%d\n", count, error);
++    replyStatus(s->client, h, error);
+     IOLockLock(s->lock);
+ }
+ 
+@@ -2288,10 +2445,18 @@
+     for (;;) {
+         IOLockLock(s->lock);
+         for (;;) {
++            if (s->tiles && !s->stopping) {
++                expireTiles(s);
++                if (s->tileError && s->finishWanted) answerEncodeFinish(s);
++            }
+             if (s->stopping || s->eventHead != s->eventTail) break;
+             if (feedFrame(s)) continue;
+             answerEncodeFinish(s);
+             if (s->stopping || s->eventHead != s->eventTail) break;
++            if (s->tiles && s->frameTail != s->frameHead) {
++                IOLockSleepDeadline(s->lock, &s->events, s->frames[s->frameTail % 64].tileDeadline, THREAD_UNINT);
++                continue;
++            }
+             if (s->finishWanted) IOLockSleepDeadline(s->lock, &s->events, s->finishDeadline, THREAD_UNINT);
+             else IOLockSleep(s->lock, &s->events, THREAD_UNINT);
+         }
+@@ -2307,23 +2472,33 @@
+             if (rel) { rel->complete(); rel->release(); }
+         } else if (e.kind == MediaEvtDqbuf && e.type == TypeCaptureMplane && e.index < s->captureCount) {
+             s->capture[e.index].queued = false;
+-            if (e.bytesused && !(e.flags & BufFlagError)) {
++            bool recycled = false;
++            if (s->tiles && (e.bytesused > s->capture[e.index].length || (e.flags & BufFlagError))) {
++                IOLockLock(s->lock);
++                s->tileError = -12912;
++                IOLockUnlock(s->lock);
++            } else if (e.bytesused && !(e.flags & BufFlagError)) {
+                 // VPU DMA'd the encoded bitstream past CPU caches; invalidate before CPU parses NALs.
+                 if (s->capture[e.index].buffer)
+                     s->capture[e.index].buffer->performOperation(kIOMemoryIncoherentIOFlush, 0, e.bytesused);
+                 handleCoded(s, e.index, e.bytesused, e.flags, e.sec);
++                recycled = s->tiles;
+             }
+-            if (e.flags & BufFlagLast) endEncodeDrain(s);
+-            requeueCapture(s, e.index);
++            if (!recycled) recycleEncoderCapture(s, e.index, e.flags);
+         } else if (e.kind == MediaEvtEvent && e.type == EventEos) {
+             endEncodeDrain(s);
+         } else if (e.kind == MediaEvtError) {
+             failed(89, 0);
++            if (s->tiles) {
++                IOLockLock(s->lock);
++                s->tileError = -12912;
++                IOLockUnlock(s->lock);
++            }
+         }
+     }
+     s->workerRunning = false;
++    IOLockWakeup(s->lock, &s->workerRunning, false);
+     IOLockUnlock(s->lock);
+-    IOLockWakeup(s->lock, &s->workerRunning, false);
+     thread_terminate(current_thread());
+ }
+ 
+@@ -2502,15 +2677,22 @@
+ }
+ 
+ // esta: the encoder's iris media session, both queues streaming.
+-int startEncoder(Session *s, const uint8_t *m, uint32_t n) {
++int startEncoder(Session *s, const uint8_t *m, uint32_t n, bool tiles = false) {
+     if (!VtEncoder) return -12906;
+     Param size;
+-    if (!param(m, n, cc(",vdi"), size) || size.size < 8) return -12902;
+-    const uint32_t width = be32(size.value), height = be32(size.value + 4);
++    if (!tiles && (!param(m, n, cc(",vdi"), size) || size.size < 8)) return -12902;
++    const uint32_t width = tiles ? s->width : be32(size.value);
++    const uint32_t height = tiles ? s->height : be32(size.value + 4);
+     const uint32_t minDim = hevcSession(s) ? 96u : 128u;
+     if (width < minDim || height < minDim || width > 8192u || height > 4352u || (width & 1) || (height & 1))
+         return -12902;
+     teardown(s);
++    s->tiles = tiles;
++    if (tiles) {
++        s->encGopSize = 1;
++        s->encAllowBFrames = false;
++        if (s->encQuality < 0) s->encQuality = 90;
++    }
+     s->width = width;
+     s->height = height;
+     s->encTenBit = hevcSession(s) && (s->encProfile == 2);
+@@ -2528,6 +2710,7 @@
+     auto abortStart = [&](int code, uint32_t stage, int32_t val) {
+         if (stage) failed(stage, val);
+         closeDevice(s);
++        if (tiles) s->eventHead = s->eventTail = 0;
+         return code;
+     };
+     uint32_t subscription[8] = {EventEos, 0, 0, 0, 0, 0, 0, 0};
+@@ -2565,7 +2748,7 @@
+     s->captureCount = captures[0] < MaxCaptureBuffers ? captures[0] : MaxCaptureBuffers;
+     for (unsigned i = 0; i < s->captureCount; ++i) {
+         if (!mapBuffer(s, TypeCaptureMplane, i, s->capture[i])) return abortStart(-12904, 0, 0);
+-        requeueCapture(s, i);
++        if (!requeueCapture(s, i) && tiles) return abortStart(-12912, 0, 0);
+     }
+     uint32_t type = TypeOutputMplane;
+     r = ioctl(s, IocStreamon, &type, 4, 0);
+@@ -2582,19 +2765,78 @@
+         return abortStart(-12904, 0, 0);
+     }
+     thread_deallocate(s->worker);
+-    encoderPixelBufferAttributes(s);
++    if (!tiles) encoderPixelBufferAttributes(s);
+     trace("encoder session %u %ux%u %c%c%c%c%s", s->v4l2, width, height, s->codec >> 24, s->codec >> 16, s->codec >> 8, s->codec,
+           s->encTenBit ? " 10bit" : "");
+     return 0;
+ }
+ 
+ // efrm: the frame's IOSurface looked up on the guest's thread, the copy left to the worker.
+-int queueEncodeFrame(Session *s, const uint8_t *m, uint32_t n, const uint32_t *surfaces, unsigned surfaceCount) {
++// ests negotiates the tile size and two different pixel-buffer contracts.
++// The guest stores TEsa and TEsr independently. In particular, do not put
++// tile width/height in the attributes for the full canvas.
++int startTiles(Session *s, const uint8_t *m, uint32_t n) {
++    if (!s || !s->encoder || s->workerRunning || s->tiles) return -12903;
++    if (!VtEncoder || !hevcSession(s) || encoderDevice() == ~0u) return -12908;
++    uint32_t width = 0, height = 0;
++    if (!opdtiles::dimensions(m, n, width, height)) {
++        IOLog("vt-tiles017: invalid dimensions %ux%u\n", width, height);
++        return -12902;
++    }
++    Plist *p = new Plist();
++    uint8_t *bytes = static_cast<uint8_t *>(IOMalloc(2048));
++    bool ok = false;
++    if (p && bytes) {
++        Writer a(bytes, 2048);
++        a.header(cc("TEsa"), 0, s->uuid, 0);
++        a.plist(cc(",pba"), *p, opdtiles::attributes(*p, width, height, false));
++        a.tileSize(cc(",twh"), width, height);
++        if (sendToGuest(s->client, a, bytes)) {
++            Writer req(bytes, 2048);
++            req.header(cc("TEsr"), 0, s->uuid, 0);
++            req.plist(cc(",cba"), *p, opdtiles::attributes(*p, width, height, true));
++            req.plist(cc(",ter"), *p, opdtiles::requirements(*p));
++            ok = sendToGuest(s->client, req, bytes);
++        }
++    }
++    if (bytes) IOFree(bytes, 2048);
++    delete p;
++    if (!ok) return -12904;
++    s->tiles = true;
++    s->width = width;
++    s->height = height;
++    return 0;
++}
++
++// Wait for the caller's profile and quality properties before STREAMON.
++// epti may be repeated. Do not reset the queue during an active session.
++int prepareTiles(Session *s) {
++    if (!s || !s->encoder || !s->tiles) return -12903;
++    if (s->encProfile == 2) return -12905; // 420v advertised, never reinterpret Main10
++    IOLockLock(s->lock);
++    const int error = s->tileError;
++    IOLockUnlock(s->lock);
++    if (error || s->workerRunning) return error;
++    const int started = startEncoder(s, nullptr, 0, true);
++    if (started) {
++        IOLockLock(s->lock);
++        s->tileError = started;
++        IOLockUnlock(s->lock);
++    }
++    return started;
++}
++
++int queueEncodeFrame(Session *s, const uint8_t *m, uint32_t n, const uint32_t *surfaces, unsigned surfaceCount,
++                     const Header *tile = nullptr) {
+     if (!VtEncoder) return -12903;
+     int64_t frame = 0;
+     Param pts, duration, uuid;
+-    if (!s->outputStreaming || !surfaceCount || !paramS64(m, n, cc(",frm"), frame) || !param(m, n, cc(",pts"), pts) || pts.size < 24 ||
+-        !param(m, n, cc(",uui"), uuid) || uuid.size < 16) return -12902;
++    opdtiles::Rect rect = {};
++    if (!s->outputStreaming || !surfaceCount || !surfaces || (tile != nullptr) != s->tiles) return -12902;
++    if (tile) {
++        if (surfaceCount != 1 || !opdtiles::parse(m, n, s->width, s->height, rect, frame, uuid)) return -12902;
++    } else if (!paramS64(m, n, cc(",frm"), frame) || !param(m, n, cc(",pts"), pts) || pts.size < 24 ||
++               !param(m, n, cc(",uui"), uuid) || uuid.size < 16) return -12902;
+     SurfaceView view;
+     bool surface = false;
+     IOLockLock(s->surfaceLock);
+@@ -2615,7 +2857,11 @@
+     }
+     IOLockUnlock(s->surfaceLock);
+     if (!surface) { failed(97, int32_t(surfaces[0])); return -12902; }
+-    bool forceKey = false;
++    if (tile && !opdtiles::crop(view, rect)) {
++        IOLog("vt-tiles017: crop fmt=%08x xy=%u,%u aperture=%ux%u\n", view.format, rect.x, rect.y, rect.w, rect.h);
++        return -12905;
++    }
++    bool forceKey = tile != nullptr;
+     Param fprops;
+     if (param(m, n, cc(",prp"), fprops) || param(m, n, cc(",frp"), fprops)) {
+         plistDictEach(fprops.value, fprops.size, [&](const char *k, uint64_t valOff) {
+@@ -2625,13 +2871,28 @@
+         });
+     }
+     IOLockLock(s->lock);
++    if (tile && (s->tileError || s->finishWanted || s->stopping)) {
++        const int error = s->tileError ? s->tileError : -12903;
++        IOLockUnlock(s->lock);
++        return error;
++    }
+     if (s->frameHead - s->frameTail >= 64) { IOLockUnlock(s->lock); failed(98, 0); return -12911; }
+     Session::Frame &f = s->frames[s->frameHead++ % 64];
+-    f.frame = frame;
+     memcpy(f.uuid, uuid.value, 16);
+-    memcpy(f.pts, pts.value, 24);
+-    if (param(m, n, cc(",dur"), duration) && duration.size >= 24) memcpy(f.duration, duration.value, 24);
+-    else memset(f.duration, 0, 24);
++    if (tile) {
++        f.frame = s->frameHead;
++        f.tileToken = frame;
++        f.tileRequest = tile->request;
++        clock_interval_to_deadline(2000, kMillisecondScale, &f.tileDeadline);
++        // Still tiles have no ,pts or ,dur parameters (invalid CMTime).
++        memset(f.pts, 0, 24);
++        memset(f.duration, 0, 24);
++    } else {
++        f.frame = frame;
++        memcpy(f.pts, pts.value, 24);
++        if (param(m, n, cc(",dur"), duration) && duration.size >= 24) memcpy(f.duration, duration.value, 24);
++        else memset(f.duration, 0, 24);
++    }
+     f.view = view;
+     f.fed = false;
+     f.forceKey = forceKey;
+@@ -2666,6 +2927,32 @@
+     s->captureCount = 0;
+ }
+ 
++// No worker and no media sink after closeDevice. Invalidation leaves
++// the transport usable. Client close has already disabled it. Frame.frame
++// marks retirement; a guest's opaque tileToken may itself be INT64_MIN.
++void cancelTiles(Session *s) {
++    s->eventTail = s->eventHead = 0;
++    s->awaitedRequest = 0;
++    s->replied = false;
++    s->replyError = 0;
++    while (s->frameTail != s->frameHead) {
++        Session::Frame &f = s->frames[s->frameTail++ % 64];
++        if (f.frame == INT64_MIN) continue;
++        f.frame = INT64_MIN;
++        if (!__atomic_load_n(&s->client->transportClosed, __ATOMIC_ACQUIRE))
++            answerTile(s, f.tileRequest, -12903);
++    }
++    if (s->finishWanted) {
++        s->finishWanted = false;
++        Header h;
++        h.type = cc("ecti");
++        h.request = s->finishRequest;
++        memcpy(h.uuid, s->uuid, 16);
++        if (!__atomic_load_n(&s->client->transportClosed, __ATOMIC_ACQUIRE))
++            replyStatus(s->client, h, -12903);
++    }
++}
++
+ void teardown(Session *s) {
+     if (s->workerRunning) {
+         IOLockLock(s->lock);
+@@ -2677,6 +2964,9 @@
+         s->stopping = false;
+     }
+     closeDevice(s);
++    if (s->tiles) cancelTiles(s);
++    s->tiles = false;
++    s->tileError = 0;
+     s->decodeOrder = false;
+     s->sentDemtCount = 0;
+     s->idleClosed = s->finished = s->evict = s->resync = false;
+@@ -3451,6 +3741,7 @@
+ void vt_host_client_close(void *host) {
+     Client *c = static_cast<Client *>(host);
+     if (!c) return;
++    __atomic_store_n(&c->transportClosed, true, __ATOMIC_RELEASE);
+     for (;;) {
+         IOLockLock(c->listLock);
+         Session *s = c->sessions;
+@@ -3480,7 +3771,12 @@
+         Session *s = findSession(c, h.uuid);
+         if (!s) { IOLockUnlock(c->listLock); return 0; }
+         int32_t error = 0;
+-        paramS32(m, n, cc(",err"), error);
++        const bool hasStatus = paramS32(m, n, cc(",err"), error);
++        if (h.type == cc("TEcd") || h.type == cc("TEem")) {
++            Param desc;
++            if (!hasStatus || (!error && h.type == cc("TEcd") &&
++                (!param(m, n, cc("=fds"), desc) || !desc.size))) error = -12912;
++        }
+         Param uuid;
+         SurfaceView view;
+         bool surface = false;
+@@ -3535,6 +3831,44 @@
+         handleEncoderSetProperty(s, m, n);
+         replyStatus(c, h, 0);
+         break;
++    case cc("jcap"):
++        // VTParavirtualizedJPEGSession is independent of HEVC and the
++        // Iris device has no JPEG endpoint. Keep the native fallback.
++        replyStatus(c, h, -12900);
++        break;
++    case cc("ests"): {
++        const int error = startTiles(s, m, n);
++        IOLog("vt-tiles017: ests codec=%08x size=%ux%u rc=%d\n", s ? s->codec : 0,
++              s ? s->width : 0, s ? s->height : 0, error);
++        replyStatus(c, h, error);
++        break;
++    }
++    case cc("epti"): {
++        int32_t prepare = 0;
++        const int error = paramS32(m, n, cc(",ept"), prepare) && (prepare == 0 || prepare == 1)
++                         ? prepareTiles(s) : -12902;
++        IOLog("vt-tiles017: epti prepare=%d rc=%d\n", prepare, error);
++        replyStatus(c, h, error);
++        break;
++    }
++    case cc("etil"): {
++        int error = prepareTiles(s);
++        if (!error) error = queueEncodeFrame(s, m, n, surfaces, surfaceCount, &h);
++        if (error) {
++            failed(103, error);
++            if (s && s->tiles) {
++                IOLockLock(s->lock);
++                s->tileError = error;
++                IOLockUnlock(s->lock);
++                IOLockWakeup(s->lock, &s->events, false);
++            }
++            uint8_t bytes[128];
++            Writer w(bytes, sizeof bytes);
++            opdtiles::reply(w, h.uuid, h.request, error);
++            sendToGuest(c, w, bytes);
++        }
++        break;
++    }
+     case cc("epfr"):
+         replyStatus(c, h, 0);
+         break;
+@@ -3549,16 +3883,26 @@
+         sendToGuest(c, w, buffer);
+         break;
+     }
++    case cc("ecti"):
+     case cc("ecfr"):
+-        if (s && s->workerRunning) {
++        if ((!s || !s->encoder || !s->tiles) && h.type == cc("ecti")) {
++            replyStatus(c, h, -12903);
++        } else if (s && s->tiles && h.type == cc("ecfr")) {
++            replyStatus(c, h, -12903);
++        } else if (s && s->workerRunning) {
+             IOLockLock(s->lock);
++            if (s->tiles && s->finishWanted) {
++                IOLockUnlock(s->lock);
++                replyStatus(c, h, -12903);
++                break;
++            }
+             s->finishWanted = true;
+             s->finishRequest = h.request;
+             clock_interval_to_deadline(2000, kMillisecondScale, &s->finishDeadline);
+             IOLockUnlock(s->lock);
+             IOLockWakeup(s->lock, &s->events, false);
+         } else {
+-            replyStatus(c, h, 0);
++            replyStatus(c, h, s && s->tiles ? s->tileError : 0);
+         }
+         break;
+     case cc("einv"):

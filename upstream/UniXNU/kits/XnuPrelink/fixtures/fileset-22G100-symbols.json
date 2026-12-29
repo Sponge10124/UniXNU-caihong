@@ -1,0 +1,1228 @@
+{
+  "inputs": {
+    "kernelcache_sha256": "d17ee95c8785810f0cb1515f194d5480ce9d9d3f73ec4597fecdc66500b988c6",
+    "entry": "com.apple.kernel"
+  },
+  "functions": [
+    {
+      "original": "0xfffffe00082081b4",
+      "original_size": 12,
+      "original_sha256": "d81a6809f44fa6dc4b5926986d74ff6c7aeec7cd278ab31bae93d2b5b4d2a2da",
+      "native_symbol": "_mach_continuous_time",
+      "evidence": "Exact SHA-256 match to reviewed fixture symbol _mach_continuous_time."
+    },
+    {
+      "original": "0xfffffe0008245164",
+      "original_size": 80,
+      "original_sha256": "fbcbce7bbc02fac77caa9aac131af9fd00e29fef79b71cc5a576d551b7f828cc",
+      "native_symbol": "_kern_os_zfree",
+      "evidence": "11417.140.69 ref TU span [_krealloc_shared_data.._kern_os_typed_free], unique candidate, calls=['___bzero', '_zfree_ext'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe000826dc3c",
+      "original_size": 784,
+      "original_sha256": "80c22981c5135b057efe9eb38b0bffe6416b26a4219caf7a79b6f905945a15c2",
+      "native_symbol": "_sched_disable_acc_rail",
+      "evidence": "11417.140.69 ref TU span [_sched_enable_acc_rail.._suspend_cluster_powerdown], unique candidate, pac_overlap, strs=['%s() called with THREAD_NULL @%s:%d'], calls=['__enable_preemption_underflow', '_hw_lock_lock_contended']."
+    },
+    {
+      "original": "0xfffffe00082726e0",
+      "original_size": 80,
+      "original_sha256": "582201afd3645febee5e5bb15e1e20cb7dc1ea3742a7c9acc839e982e99cc227",
+      "native_symbol": "_smr_leave",
+      "evidence": "11417.140.69 ref TU span [_smr_enter.._smr_ack_ipi], unique candidate, calls=['__enable_preemption_underflow']."
+    },
+    {
+      "original": "0xfffffe0008272f78",
+      "original_size": 44,
+      "original_sha256": "55066128ec0ab66500214d57ae3684a8b5f8eb11756b6c0c0b34ee84354ca5d8",
+      "native_symbol": "_smr_hash_init_empty",
+      "evidence": "Only function between _smr_maintenance and _smr_hash_is_empty_initialized."
+    },
+    {
+      "original": "0xfffffe00082b21c4",
+      "original_size": 80,
+      "original_sha256": "5603677b91d725eaa32fbab880a4e4dcb0a638a19dd2a62e6a4599f0c87c560a",
+      "native_symbol": "_zfree",
+      "evidence": "11417.140.69 ref TU span [_zfree_nozero_n.._zfree_percpu], unique candidate, calls=['___bzero', '_zfree_ext'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe00082b6598",
+      "original_size": 44,
+      "original_sha256": "847cc0a5a040b3bdf7382a8f9e7481e846a1b04f890f7e71bd7720834cf94d12",
+      "native_symbol": "_get_task_map",
+      "evidence": "11417.140.69 ref TU span [_check_actforsig.._get_task_map_reference], unique candidate, pac_eq=['0x5ef8']."
+    },
+    {
+      "original": "0xfffffe00082f6624",
+      "original_size": 140,
+      "original_sha256": "fcdda72c02dc6701525037556438176924733771e6b4a7dfeeff675462d50a36",
+      "native_symbol": "_vm_kernel_addrhide",
+      "evidence": "Disassembly verified 1:1 against 11417.140.69 ref between _vm_kernel_addrhash and _vm_kernel_addrperm_external."
+    },
+    {
+      "original": "0xfffffe000836bec4",
+      "original_size": 552,
+      "original_sha256": "024398ce14f22161ac13c70e2d72032793dad79ea0da3a2b1d369a386ff3c36d",
+      "native_symbol": "_register_and_init_prng",
+      "evidence": "Between _read_frandom and _read_random; stores ccrng prng pointer for corecrypto."
+    },
+    {
+      "original": "0xfffffe000836c0ec",
+      "original_size": 168,
+      "original_sha256": "2b0c13e5e68e91e3b76cb90c288bf2dbdf9c554d2967b10887457fa8c4071a8f",
+      "native_symbol": "_read_random",
+      "evidence": "Disassembly verified 1:1 against 11417.140.69 ref: blraa ccrng with PAC 0x4d5f."
+    },
+    {
+      "original": "0xfffffe0008380138",
+      "original_size": 56,
+      "original_sha256": "62bb6de73caa35cbec5ddfa45196a1b17fa2e868adbc091e98b439376bbd9f97",
+      "native_symbol": "_pmap_claim_reserved_ppl_page",
+      "evidence": "Panic string literally names 'pmap_claim_reserved_ppl_page'."
+    },
+    {
+      "original": "0xfffffe0008380170",
+      "original_size": 56,
+      "original_sha256": "510c521ed3f1fc28e7b49c068036abdfd3bafc4e76e0310556b3445a2135c664",
+      "native_symbol": "_pmap_free_reserved_ppl_page",
+      "evidence": "Panic string literally names 'pmap_free_reserved_ppl_page'."
+    },
+    {
+      "original": "0xfffffe00083874d0",
+      "original_size": 324,
+      "original_sha256": "5a8db5f2ce34e45dd78183721e37f941bfd01128a218b0e95f2682f2fbaf29f1",
+      "native_symbol": "_ml_arm_sleep",
+      "evidence": "Disassembly verified: writes 'SUSP' (0x50535553) in _ml_arm_sleep between _cpu_stack_alloc and _cpu_machine_idle_init."
+    },
+    {
+      "original": "0xfffffe0008388578",
+      "original_size": 16,
+      "original_sha256": "b210163890086d48303c6ebfcbeaa66bcd6a747640ccb0543f0829dfd0de4ef8",
+      "native_symbol": "_cpu_number",
+      "evidence": "Disassembly verified 1:1: mrs x8, TPIDR_EL1; ldrh w0, [x8, #416]; ret."
+    },
+    {
+      "original": "0xfffffe0008388588",
+      "original_size": 16,
+      "original_sha256": "73f054c7a2df92cfa1f617198a28597266cc64725d13e46ee9048df301ab31bc",
+      "native_symbol": "_ml_get_wake_timebase",
+      "evidence": "Immediately after _cpu_number: ldr x0, [wake_abstime]; ret."
+    },
+    {
+      "original": "0xfffffe000838f340",
+      "original_size": 52,
+      "original_sha256": "6fe86edf87c488db6308306011fc4f5804f563d3eccff278df8ff4356cdaa90f",
+      "native_symbol": "_ml_at_interrupt_context",
+      "evidence": "Disassembly verified 1:1 against 11417.140.69 ref: checks DAIF, TPIDR_EL1 cpu_int_state != 0."
+    },
+    {
+      "original": "0xfffffe000838f374",
+      "original_size": 56,
+      "original_sha256": "7a6b035e6cc7105ec31ef75475526446b6eadfac8e2ebbbbd9ce44f4a11f893a",
+      "native_symbol": "_ml_stack_remaining",
+      "evidence": "Disassembly verified 1:1 against 11417.140.69 ref immediately after _ml_at_interrupt_context."
+    },
+    {
+      "original": "0xfffffe000838f79c",
+      "original_size": 60,
+      "original_sha256": "b2abba24172aa23b5c8b4a6573d9aa3f23a7a0a65a3328d891d0ff84d882bac8",
+      "native_symbol": "_ml_cpu_signal",
+      "evidence": "Exact SHA-256 match to reviewed fixture symbol _ml_cpu_signal."
+    },
+    {
+      "original": "0xfffffe000838f8e0",
+      "original_size": 12,
+      "original_sha256": "aff4a75f0d212d486d017c8d97110d534bb110f461d01315abddea98305ba5e1",
+      "native_symbol": "_OSSynchronizeIO",
+      "evidence": "Disassembly verified 1:1: hint #34; dsb sy; ret."
+    },
+    {
+      "original": "0xfffffe0008390db0",
+      "original_size": 20,
+      "original_sha256": "f3993c6e5bba88155782ea3d2e1cf7ccf6d2278064f12b96c332e82ab4788417",
+      "native_symbol": "_ml_get_cpu_count",
+      "evidence": "Disassembly verified 1:1: ldr w0, [topology_info, #4]."
+    },
+    {
+      "original": "0xfffffe0008390dc4",
+      "original_size": 24,
+      "original_sha256": "fe501ba24881765660e38d9bd16d16345448d92d2283a0ffb96d0f5aaa734751",
+      "native_symbol": "_ml_get_boot_cpu_number",
+      "evidence": "Disassembly verified 1:1: ldr x8, [topology_info, #40]; ldr w0, [x8]; ret."
+    },
+    {
+      "original": "0xfffffe0008390ddc",
+      "original_size": 72,
+      "original_sha256": "688a0bb644f8660d67c134d8c99f277ca7eebf3f3ebb676968df4a6b17afed0d",
+      "native_symbol": "_ml_get_cpu_number",
+      "evidence": "Disassembly verified 1:1: loops topology_info+24 stride 120 matching phys_id."
+    },
+    {
+      "original": "0xfffffe0008390e24",
+      "original_size": 100,
+      "original_sha256": "859ba2b479949abe42d78373044c9a5362c024e2d204e52421a1eefbb896dfd4",
+      "native_symbol": "_ml_get_cluster_number",
+      "evidence": "Between _ml_get_cpu_number and _ml_get_max_cpu_number; takes phys_id w0 and scans topology_info."
+    },
+    {
+      "original": "0xfffffe0008390e88",
+      "original_size": 72,
+      "original_sha256": "287bacf1025681ba63a87de14b1213dfbe6db18fd8d3786286d59de214889de5",
+      "native_symbol": "_ml_get_cpu_number_local",
+      "evidence": "Disassembly verified 1:1: mrs x9, MPIDR_EL1; scans topology_info returning cpu_id."
+    },
+    {
+      "original": "0xfffffe0008390ed0",
+      "original_size": 104,
+      "original_sha256": "8261333ebbb6365b6fc8be1d186d11ca32818d0b22cbf842af7663fba338197e",
+      "native_symbol": "_ml_get_cluster_number_local",
+      "evidence": "Disassembly verified 1:1: mrs x9, MPIDR_EL1; scans topology_info returning cluster_id."
+    },
+    {
+      "original": "0xfffffe0008390f38",
+      "original_size": 20,
+      "original_sha256": "1818e89a7cb058d5803afe2657f662a1076b99ef6f1991d71e6378c819533d76",
+      "native_symbol": "_ml_get_max_cpu_number",
+      "evidence": "Disassembly verified 1:1: ldr w0, [topology_info, #8]."
+    },
+    {
+      "original": "0xfffffe000839c77c",
+      "original_size": 16,
+      "original_sha256": "e6f801f1a987661f7488f07887410dc403f35642cb98af3f402ea63fcb51f5b8",
+      "native_symbol": "__get_commpage_priv_address",
+      "evidence": "Right after _commpage_populate; loads commpage priv pointer and returns."
+    },
+    {
+      "original": "0xfffffe00083b0e28",
+      "original_size": 56,
+      "original_sha256": "c3c50f49b5b1dba2161fa393cb439b2e76905b3851cb585a41cd1552ad57cbf6",
+      "native_symbol": "_crc32",
+      "evidence": "Disassembly verified 1:1: CRC32 table loop."
+    },
+    {
+      "original": "0xfffffe00083b0e60",
+      "original_size": 124,
+      "original_sha256": "a594696ea9d7a5a164b73bcf3c67707b75a8e8fbf6915464fb33ef5831b56fbf",
+      "native_symbol": "_random",
+      "evidence": "11417.140.69 ref TU span [_bsd_scale_setup.._url_decode], unique candidate, pac_eq=['0x4d5f', '0xedeb'], imms_eq."
+    },
+    {
+      "original": "0xfffffe00083b0edc",
+      "original_size": 84,
+      "original_sha256": "cb1b402d1678c1e4c949753cccf6374d30b91d1d628589968af180845c3f0ddc",
+      "native_symbol": "_strsep",
+      "evidence": "Disassembly verified 1:1: delimiter scan loop writing NUL."
+    },
+    {
+      "original": "0xfffffe00083b0f30",
+      "original_size": 56,
+      "original_sha256": "d89cde705609f351b93bb89af3746b8603f44c4aeab72cd0f608b5dd92c8c53b",
+      "native_symbol": "_memchr",
+      "evidence": "Disassembly verified 1:1: byte scan loop returning match pointer or NULL."
+    },
+    {
+      "original": "0xfffffe00083dad54",
+      "original_size": 92,
+      "original_sha256": "4a3f3cc6e4484e0e4ae93704c4f517d69d3c3ec6f1ecd714ec3ea67dc9fd4382",
+      "native_symbol": "_vnode_hasdirtyblks",
+      "evidence": "11417.140.69 ref TU span [_vnode_writedone.._vnode_hascleanblks], unique candidate, pac_eq=['0x22de']."
+    },
+    {
+      "original": "0xfffffe00084064a4",
+      "original_size": 76,
+      "original_sha256": "b2413fc4022d1618c232598d4ba50b4ef0db28f8a657316fddc42a8940fee437",
+      "native_symbol": "_vnode_setasnamedstream",
+      "evidence": "11417.140.69 ref TU span [_xattr_protected.._vnode_setasnamedstream_internal], unique candidate, pac_eq=['0xd6ef'], calls=['_vnode_setasnamedstream_internal'], imms_eq."
+    },
+    {
+      "original": "0xfffffe0008408478",
+      "original_size": 48,
+      "original_sha256": "010ffd1056cec36b40187943c37851ad5d055fcf45dde21ec056beace8a6298d",
+      "native_symbol": "_vfs_name",
+      "evidence": "11417.140.69 ref TU span [_vfs_throttle_mask.._vfs_mntlabel], unique candidate, pac_eq=['0xfb4a'], calls=['___strncpy_chk'], imms_eq."
+    },
+    {
+      "original": "0xfffffe00084084a8",
+      "original_size": 32,
+      "original_sha256": "14497bded76776602cdfc665192b290b9fb304daefd4b99fc28299f00791deb0",
+      "native_symbol": "_vfs_typenum",
+      "evidence": "Disassembly verified 1:1: autda(mp->mnt_vtable, 0xfb4a), ldr w0, [x16, #24]; ret."
+    },
+    {
+      "original": "0xfffffe00084091d0",
+      "original_size": 92,
+      "original_sha256": "ada9577b53913c6f3930dfd3bb40b2b36b4192e5f860c8770ae07810160ca378",
+      "native_symbol": "_vfs_vnodecovered",
+      "evidence": "11417.140.69 ref TU span [_vfs_devblocksize.._vfs_devvp], score 20 vs 16, pac_eq=['0x7e60'], calls=['_vnode_getwithref']."
+    },
+    {
+      "original": "0xfffffe000840a31c",
+      "original_size": 44,
+      "original_sha256": "3de2a270f449471fb5c30ee95f7701fdcd445ba56ed58feb16596aeb90139c75",
+      "native_symbol": "_vnode_mount",
+      "evidence": "Disassembly verified 1:1 against 11417.140.69 ref: autda(vp->v_mount, 0xd6ef)."
+    },
+    {
+      "original": "0xfffffe000840a348",
+      "original_size": 60,
+      "original_sha256": "42e793ff00a6ecdfba4620612f508b9b91f5c2b5c7bc66ca2e423a871b9de6d6",
+      "native_symbol": "_vnode_isonexternalstorage",
+      "evidence": "Between _vnode_mount and _vnode_vtype; autda v_mount and tests external-storage bit."
+    },
+    {
+      "original": "0xfffffe000840a444",
+      "original_size": 32,
+      "original_sha256": "54bec542aa77910375fd80ae79707bf09b2fe51f33fb3f37d83016b0f45eeef3",
+      "native_symbol": "_vnode_specrdev",
+      "evidence": "11417.140.69 ref TU span [_vnode_clearfsnode.._vnode_isvroot], unique candidate, pac_eq=['0x26e']."
+    },
+    {
+      "original": "0xfffffe000840aec8",
+      "original_size": 204,
+      "original_sha256": "bfe1d4a0b3d31500e5d15db089fc8275f1ba094c08c35687921291dcca6cf6b5",
+      "native_symbol": "_vnode_setmountedon",
+      "evidence": "Between _vnode_clearnoflush and _vnode_settag; sets bit 0 (orr #0x1) under vnode lock."
+    },
+    {
+      "original": "0xfffffe000840af94",
+      "original_size": 204,
+      "original_sha256": "961972eb6de5d83ee82af89e73223dd1408fc06d0f06e3cc6cae3655c52dbcfb",
+      "native_symbol": "_vnode_clearmountedon",
+      "evidence": "Immediately after _vnode_setmountedon; clears bit 0 (and #~1) under vnode lock."
+    },
+    {
+      "original": "0xfffffe000840b078",
+      "original_size": 44,
+      "original_sha256": "85f796e76b0f137af0edb791a065dbf399773681398d639be589ef1c3e7204a3",
+      "native_symbol": "_vnode_parent",
+      "evidence": "11417.140.69 ref TU span [_vnode_tag.._vnode_attr_handle_uid_and_gid], score 14 vs 2, pac_eq=['0xf506']."
+    },
+    {
+      "original": "0xfffffe00084139ec",
+      "original_size": 208,
+      "original_sha256": "ecc4c53e2753c5fdafa71e4539735f3594ab9a78298e2cb3037a35173a29eec7",
+      "native_symbol": "_cp_os_version",
+      "evidence": "Only function between _cp_is_valid_class and _doc_tombstone_get; parses os_version string."
+    },
+    {
+      "original": "0xfffffe00084181e8",
+      "original_size": 480,
+      "original_sha256": "2b123c661db2e5afe0efd21d329eecc2bf80d27da82e86ef9388166c2684ebd0",
+      "native_symbol": "_fifo_ioctl",
+      "evidence": "11417.140.69 ref TU span [_fifo_select.._fifo_write], unique candidate, pac_overlap, calls=['_soo_ioctl'], imms_eq."
+    },
+    {
+      "original": "0xfffffe00084230f8",
+      "original_size": 84,
+      "original_sha256": "c7f7bb9a70b2d8c7f51360268388f9848dc1d457c8b1c60ebb33dcde37c598dd",
+      "native_symbol": "_decmpfs_cnode_free",
+      "evidence": "11417.140.69 ref TU span [_decmpfs_cnode_alloc.._decmpfs_cnode_init], unique candidate, calls=['___bzero', '_zfree_ext']."
+    },
+    {
+      "original": "0xfffffe00086aec2c",
+      "original_size": 136,
+      "original_sha256": "be4a071b496d35c777d0bff69515b9f93a0aeff83eb85d09383660af9071033e",
+      "native_symbol": "_csproc_get_blob",
+      "evidence": "11417.140.69 ref TU span [_csblob_get_hashtype.._csvnode_get_blob], unique candidate, pac_overlap, calls=['_proc_getcsflags', '_ubc_cs_blob_get'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe00086aee50",
+      "original_size": 48,
+      "original_sha256": "702961c441fb73c981734b45af92c125c4d8fe9bc0b6dd95cf3d19e41ff36e1f",
+      "native_symbol": "_csblob_get_trust_level",
+      "evidence": "Only function between _csblob_get_auxiliary_info and _csblob_get_code_directory."
+    },
+    {
+      "original": "0xfffffe00086aef28",
+      "original_size": 116,
+      "original_sha256": "70f58524164393304b0989854b5bacad9c54b621dbca6f77cb54f84332da229c",
+      "native_symbol": "_csblob_os_entitlements_set",
+      "evidence": "Retains OSObject x1 (+32), signs with PAC 0xaa50, stores at cs_blob+160."
+    },
+    {
+      "original": "0xfffffe00086aef9c",
+      "original_size": 144,
+      "original_sha256": "6e8e1ab74dafe1b4751d6c1127cb436c3fc5a1e4100afa75177aae45b65d3b59",
+      "native_symbol": "_csblob_os_entitlements_copy",
+      "evidence": "Loads cs_blob+160 (PAC 0xaa50), retains OSObject (+32), and returns it."
+    },
+    {
+      "original": "0xfffffe00086af02c",
+      "original_size": 44,
+      "original_sha256": "aa687a232110c37fa4a8981de12172ed6cf18efd5b5d92142f579a3835c455f7",
+      "native_symbol": "_csblob_os_entitlements_get",
+      "evidence": "Loads cs_blob+160 (PAC 0xaa50) and returns it without retaining."
+    },
+    {
+      "original": "0xfffffe00086af958",
+      "original_size": 296,
+      "original_sha256": "857ce8136e784919f1d015f979b1f279ed9c62c5594fa75266c6b73ccbb2a527",
+      "native_symbol": "_csfg_get_teamid",
+      "evidence": "Only function between _csfg_get_validation_category and _csfg_get_csblob."
+    },
+    {
+      "original": "0xfffffe00086afa80",
+      "original_size": 92,
+      "original_sha256": "972b0dfb35b894c99d6dde93a47796b63a6f60965122c4675c0d64a52ac884ce",
+      "native_symbol": "_csfg_get_csblob",
+      "evidence": "11417.140.69 ref TU span [_csfg_get_validation_category.._csfg_get_identity], score 18 vs 8, pac_eq=['0x853c', '0x11b5'], calls=['_ubc_cs_blob_get']."
+    },
+    {
+      "original": "0xfffffe00086afd98",
+      "original_size": 124,
+      "original_sha256": "98386c40bf1cf1291e92dbaff1ea4c4dff01b02fabe3dd997dbda36d9ce993ea",
+      "native_symbol": "_csproc_get_platform_identifier",
+      "evidence": "11417.140.69 ref TU span [_csvnode_get_platform_identifier.._cs_entitlement_flags], unique candidate, pac_eq=['0x612c'], calls=['_ubc_cs_blob_get'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe00086b31d4",
+      "original_size": 76,
+      "original_sha256": "881f7fb4677041fe6f2beff2ce0b1eff1c82764983c92b9a39d7e5fe979891a5",
+      "native_symbol": "_fg_get_vnode",
+      "evidence": "11417.140.69 ref TU span [_dupfdopen.._fp_getfvp], unique candidate, pac_eq=['0x853c', '0x11b5']."
+    },
+    {
+      "original": "0xfffffe00086e7d54",
+      "original_size": 60,
+      "original_sha256": "ec71130cf27527f8c570fc1183da85bd01d3ea645c978e85c92320b3f47644ee",
+      "native_symbol": "_proc_isinitproc",
+      "evidence": "11417.140.69 ref TU span [_proc_is64bit_data.._proc_setpidversion], unique candidate, pac_eq=['0x706f']."
+    },
+    {
+      "original": "0xfffffe00086e82d0",
+      "original_size": 80,
+      "original_sha256": "2818316ac4025e5a6df260161cbb8e2279ae88d55ec75886a7166c444401f969",
+      "native_symbol": "_proc_getexecutablevnode",
+      "evidence": "11417.140.69 ref TU span [_proc_is_zombie.._proc_gettty], score 26 vs 22, pac_eq=['0x612c'], calls=['_vnode_getwithref'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe00086e8320",
+      "original_size": 80,
+      "original_sha256": "c94f4b40d46db21585325bd7d86a67d92029aff0c07d7391b2aa71b473d66496",
+      "native_symbol": "_proc_getexecutablevnode_noblock",
+      "evidence": "11417.140.69 ref TU span [_proc_is_zombie.._proc_gettty], unique candidate, pac_eq=['0x612c'], calls=['_vnode_getwithref_noblock'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe00086edc18",
+      "original_size": 12,
+      "original_sha256": "6093fdd3d959ebd2e704ba0b530470ceee27b3b2f81d673ccc8cdddeed17b8da",
+      "native_symbol": "_proc_pgrpid",
+      "evidence": "Exact SHA-256 match to reviewed fixture symbol _proc_pgrpid."
+    },
+    {
+      "original": "0xfffffe00086ee680",
+      "original_size": 144,
+      "original_sha256": "cab0448828df687a72e84d620a575e09de9672ba242fd6b4b3ccbea28c2377f7",
+      "native_symbol": "_proc_set_syscall_filter_index",
+      "evidence": "11417.140.69 ref TU span [_proc_set_syscall_filter_callbacks.._proc_set_filter_message_flag], unique candidate, imms_eq."
+    },
+    {
+      "original": "0xfffffe0008705360",
+      "original_size": 128,
+      "original_sha256": "6a60420abb167cd0490c14ac86d48fd70d4112284df11dde1489d7b4921c0078",
+      "native_symbol": "_sysctl_handle_opaque",
+      "evidence": "Exact SHA-256 match to reviewed fixture symbol _sysctl_handle_opaque."
+    },
+    {
+      "original": "0xfffffe000871c160",
+      "original_size": 72,
+      "original_sha256": "4b548ea45c4230d2ff93a7fbaa0dddf74206bdbbad339fbeade3a7ae7bc83008",
+      "native_symbol": "_mbuf_data",
+      "evidence": "Disassembly verified: checks M_EXT bit on +30 and returns m_data at +16 with bounds check."
+    },
+    {
+      "original": "0xfffffe000871c1a8",
+      "original_size": 48,
+      "original_sha256": "5487a428059967eb73ab77fef42a7d891f13c33f388e803d39e313fe761c2ecb",
+      "native_symbol": "_mbuf_datastart",
+      "evidence": "Exact SHA-256 match to reviewed fixture symbol _mbuf_datastart."
+    },
+    {
+      "original": "0xfffffe000871c1d8",
+      "original_size": 104,
+      "original_sha256": "a16963aa216c0455647b6cdd03895bbb0eb25b9fcefe07fe74e15fe097d90dd0",
+      "native_symbol": "_mbuf_setdata",
+      "evidence": "11417.140.69 ref TU span [_sysctl_mib_init.._mbuf_maxlen], unique candidate, ldst_eq, imms_eq."
+    },
+    {
+      "original": "0xfffffe0008720650",
+      "original_size": 128,
+      "original_sha256": "9818a663a1fbfa092f46fd808d14512ae77a00ec715609d385ec83c26c4563bb",
+      "native_symbol": "_check_trust_cache_runtime_for_uuid",
+      "evidence": "Only function between _trust_cache_runtime_init and _unload_trust_cache (TXM opcode 16)."
+    },
+    {
+      "original": "0xfffffe0008720edc",
+      "original_size": 168,
+      "original_sha256": "4b02dfb2e03eb4927ec330bec239790c9c951cd387608abd585ee1864093dfda",
+      "native_symbol": "_query_trust_cache",
+      "evidence": "Disassembly verified: TXM call opcode 14 (0xe) between _load_legacy_trust_cache and _load_static_trust_cache."
+    },
+    {
+      "original": "0xfffffe0008720f84",
+      "original_size": 124,
+      "original_sha256": "300e272b90fb99fbf167f1367404e179898d7dc2b0b20e050906ff4c1e6a3e79",
+      "native_symbol": "_query_trust_cache_for_rem",
+      "evidence": "Only function between _query_trust_cache and _load_static_trust_cache."
+    },
+    {
+      "original": "0xfffffe0008721588",
+      "original_size": 240,
+      "original_sha256": "74b7e07658337a885298d1133f0a29c41f8dd28c6470975c3d0f653f39cf0e3b",
+      "native_symbol": "_code_signing_configuration",
+      "evidence": "Only function between _code_signing_deallocate and _disable_code_signing_feature; populates code signing flags (0x7c000000)."
+    },
+    {
+      "original": "0xfffffe0008721744",
+      "original_size": 80,
+      "original_sha256": "fec7844b12fac120f699b22997986cd2f556fc33de414fe4c2d43fd939bb2d51",
+      "native_symbol": "_enable_developer_mode",
+      "evidence": "Between _secure_channel_shared_page and _developer_mode_state; TXM opcode 31 with arg 1."
+    },
+    {
+      "original": "0xfffffe0008721794",
+      "original_size": 80,
+      "original_sha256": "769ce42386a94f509d48ed1577ad9c932d1b23a3bd95ccf7500b318dfcd25c20",
+      "native_symbol": "_disable_developer_mode",
+      "evidence": "Immediately after _enable_developer_mode; TXM opcode 31 with arg 0."
+    },
+    {
+      "original": "0xfffffe0008721800",
+      "original_size": 64,
+      "original_sha256": "a24fb92931cd1c2cdb32b724b162264c9f2313f06257220770b6567a01ca6eaa",
+      "native_symbol": "_restricted_execution_mode_enable",
+      "evidence": "Only function between _developer_mode_state and _restricted_execution_mode_state (TXM opcode 6)."
+    },
+    {
+      "original": "0xfffffe0008721840",
+      "original_size": 44,
+      "original_sha256": "fa371fd20e9e16d3186872978afc215f6567f76d6bb1722413d2ebcbbb771ab7",
+      "native_symbol": "_restricted_execution_mode_state",
+      "evidence": "Disassembly verified: checks SPTM REM state pointer returning 0/53/ENOTSUP(46)."
+    },
+    {
+      "original": "0xfffffe000872186c",
+      "original_size": 72,
+      "original_sha256": "3773169c4d50fa805a55e72d9e674b6c3fa5c4be142298ddd5cb665c754f9df1",
+      "native_symbol": "_update_csm_device_state",
+      "evidence": "Between _restricted_execution_mode_state and _complete_security_boot_mode (TXM opcode 8, 0 args)."
+    },
+    {
+      "original": "0xfffffe00087218b4",
+      "original_size": 100,
+      "original_sha256": "c7ab97b8f066c51fbb6980667ef07030a6a87887eb831a98365371ec0a4398a3",
+      "native_symbol": "_complete_security_boot_mode",
+      "evidence": "Between _update_csm_device_state and _garbage_collect_provisioning_profiles (TXM opcode 9, 1 arg)."
+    },
+    {
+      "original": "0xfffffe0008721918",
+      "original_size": 8,
+      "original_sha256": "224d4df0836ae187285a713f6eab38d506f106d5205135a58ab1548d5684fce9",
+      "native_symbol": "_garbage_collect_provisioning_profiles",
+      "evidence": "Exact SHA-256 match to reviewed fixture symbol _garbage_collect_provisioning_profiles."
+    },
+    {
+      "original": "0xfffffe0008721fb0",
+      "original_size": 8,
+      "original_sha256": "88c379f927a27dae6bab6f54304ef35e9771a78b8f6246038846b4b1a054da99",
+      "native_symbol": "_set_compilation_service_cdhash",
+      "evidence": "First of 2 functions between _garbage_collect_provisioning_profiles and _set_local_signing_public_key."
+    },
+    {
+      "original": "0xfffffe0008721fb8",
+      "original_size": 8,
+      "original_sha256": "53b9dcbb77e242a6a6f49d29bc8517425d186877191fa7771a28297cd8dcc3e7",
+      "native_symbol": "_match_compilation_service_cdhash",
+      "evidence": "Second of 2 functions between _garbage_collect_provisioning_profiles and _set_local_signing_public_key."
+    },
+    {
+      "original": "0xfffffe0008721fc0",
+      "original_size": 76,
+      "original_sha256": "46735b6a369a3503573b6b8b89f8c9a70823d81710679a35e41b86022fe00c2c",
+      "native_symbol": "_set_local_signing_public_key",
+      "evidence": "Disassembly verified: TXM call opcode 26 (0x1a)."
+    },
+    {
+      "original": "0xfffffe000872200c",
+      "original_size": 84,
+      "original_sha256": "d17741967cb0de51349e9ba09bc95cf2034e2fc41cdcabfcc0ad78ecca93771f",
+      "native_symbol": "_get_local_signing_public_key",
+      "evidence": "Disassembly verified: TXM call opcode 27 (0x1b)."
+    },
+    {
+      "original": "0xfffffe0008722060",
+      "original_size": 76,
+      "original_sha256": "118503c57bf01b6fb54929de5f38ac3beee19813b999206b525c86fbf7a082e4",
+      "native_symbol": "_unrestrict_local_signing_cdhash",
+      "evidence": "Immediately after _get_local_signing_public_key (TXM opcode 28)."
+    },
+    {
+      "original": "0xfffffe00087220ac",
+      "original_size": 256,
+      "original_sha256": "e5ebc6c93f9e1f328f78282afad65ca8db55cca15333de0ee1da12a005c21eb0",
+      "native_symbol": "_is_address_space_debugged",
+      "evidence": "Checks proc zone + calls _get_task_map_reference and _vm_map_deallocate."
+    },
+    {
+      "original": "0xfffffe00087264f0",
+      "original_size": 264,
+      "original_sha256": "6093154b05bdef73af6b5a80013cf462b841bae46b2cce5d0ace14407579e894",
+      "native_symbol": "_kern_stack_snapshot_with_reason",
+      "evidence": "11417.140.69 ref TU span [_microstackshot.._sysctl_kern_msgbuf], unique candidate, calls=['_kern_stack_snapshot_internal']."
+    },
+    {
+      "original": "0xfffffe0008740f6c",
+      "original_size": 156,
+      "original_sha256": "5d024fad74d19dfa90972ecfc8e495a6d2d6b408d145c16e999408feda1a5544",
+      "native_symbol": "_csblob_register_profile",
+      "evidence": "Between _csblob_get_der_entitlements and _ubc_info_init_internal; registers profile buffer (+16/+24/+32/+40)."
+    },
+    {
+      "original": "0xfffffe0008741acc",
+      "original_size": 64,
+      "original_sha256": "03f40e32ee8bae493027c0a8c1793676c6bbb761a0dd11be28f0069313b569bb",
+      "native_symbol": "_ubc_getsize",
+      "evidence": "Disassembly verified 1:1: autda(vp->v_ubcinfo, 0x22de), ldr x0, [x16, #32]."
+    },
+    {
+      "original": "0xfffffe000874296c",
+      "original_size": 8,
+      "original_sha256": "87436863b965406d4cc73d54e5ca00174cdf1c1427b0023bd1667c8224d08d36",
+      "native_symbol": "_ubc_upl_range_needed",
+      "evidence": "Disassembly verified 1:1: 8-byte tail branch right after _ubc_upl_pageinfo."
+    },
+    {
+      "original": "0xfffffe0008742974",
+      "original_size": 84,
+      "original_sha256": "454b0f7c7a4f988a0ddc6453c4e598f807e987834aa582226ae82c82df2ce5dc",
+      "native_symbol": "_ubc_is_mapped",
+      "evidence": "11417.140.69 ref TU span [_ubc_upl_pageinfo.._cs_blob_free], unique candidate, pac_eq=['0x22de']."
+    },
+    {
+      "original": "0xfffffe00087429c8",
+      "original_size": 76,
+      "original_sha256": "07c0533f1168df79720bbfd8822fa271d933ef9db5a0a37b455e530e8c675743",
+      "native_symbol": "_ubc_is_mapped_writable",
+      "evidence": "Disassembly verified 1:1: autda 0x22de, tests flags mask 0x90."
+    },
+    {
+      "original": "0xfffffe0008742a14",
+      "original_size": 76,
+      "original_sha256": "4a685be5d86515858b43e853d173448f4de1f7ace2fdd1e181904d76fbfbea1b",
+      "native_symbol": "_ubc_was_mapped_writable",
+      "evidence": "Disassembly verified 1:1: autda 0x22de, tests flags mask 0x208."
+    },
+    {
+      "original": "0xfffffe000877c570",
+      "original_size": 304,
+      "original_sha256": "66b03cc2e275af3b85e853abba5908c33bdec61b8b029c6fe7ec4007a0db7c27",
+      "native_symbol": "_sock_getsockname",
+      "evidence": "11417.140.69 ref TU span [_sock_connectwait.._sock_getaddr], score 18 vs 12, drefs=['_KHEAP_DATA_BUFFERS'], calls=['_kheap_free_bounded', '_memcpy'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe000881e508",
+      "original_size": 196,
+      "original_sha256": "62fc76411ce004cc62b12fbc5288e525cc777127f33d064dedc77a2aa5e0d4fd",
+      "native_symbol": "_bdevsw_isfree",
+      "evidence": "11417.140.69 ref TU span [_current_proc.._bdevsw_add], unique candidate, drefs=['_bdevsw'], calls=['_memcmp'], imms_eq."
+    },
+    {
+      "original": "0xfffffe000881ecf0",
+      "original_size": 120,
+      "original_sha256": "a7e1135005ac82ae36a3a79f9daf4074b6aa049e48a279b50e894fdc859c8470",
+      "native_symbol": "_cdevsw_setkqueueok",
+      "evidence": "11417.140.69 ref TU span [_cdevsw_add_with_bdev.._bsd_hostname], unique candidate, drefs=['_cdevsw'], calls=['_memcmp'], imms_eq."
+    },
+    {
+      "original": "0xfffffe000881f380",
+      "original_size": 84,
+      "original_sha256": "e3624b4da0addc617f2a3e84e587dd23c0cc4e9c7bbf791e23912353e8cb9542",
+      "native_symbol": "_OSTestAndSet",
+      "evidence": "Disassembly verified 1:1: casb with orr."
+    },
+    {
+      "original": "0xfffffe000881f3d4",
+      "original_size": 88,
+      "original_sha256": "b2fe90ac243df688d0bda2ad2c745c45c3415de159be1b0e2dac4d3426fb8406",
+      "native_symbol": "_OSTestAndClear",
+      "evidence": "Disassembly verified 1:1: casb with mvn+and."
+    },
+    {
+      "original": "0xfffffe000882249c",
+      "original_size": 12,
+      "original_sha256": "eacee867bca8bd548e83141056717c7521637cf58fc5b0f7a6a52051439ece7b",
+      "native_symbol": "__ZNK11OSMetaClass13getSuperClassEv",
+      "evidence": "Exact SHA-256 match to reviewed fixture symbol __ZNK11OSMetaClass13getSuperClassEv."
+    },
+    {
+      "original": "0xfffffe00088255a8",
+      "original_size": 204,
+      "original_sha256": "8f31cfd0875f5c397c1b1479b7237c4b7def89049a5cf4b8adae2463bc1fb505",
+      "native_symbol": "__ZN7OSArray11withObjectsEPPK8OSObjectjj",
+      "evidence": "11417.140.69 ref TU span [__ZN7OSArray12withCapacityEj..__ZN7OSArray9setObjectERK11OSSharedPtrIK15OSMetaClassBaseE], unique candidate, pac_eq=['0xcda1', '0x1601', '0xcda1', '0x4ec', '0xcda1', '0x3a87'], drefs=['__ZN7OSArray10gMetaClassE'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe0008825674",
+      "original_size": 196,
+      "original_sha256": "688e9b1d66c65c28599f99bc14fb6a28d2f351d2c0ce8344c80253ec3117b55a",
+      "native_symbol": "__ZN7OSArray9withArrayEPKS_j",
+      "evidence": "11417.140.69 ref TU span [__ZN7OSArray12withCapacityEj..__ZN7OSArray9setObjectERK11OSSharedPtrIK15OSMetaClassBaseE], score 28 vs 22, pac_eq=['0xcda1', '0x1601', '0xcda1', '0x8442', '0xcda1', '0x3a87'], drefs=['__ZN7OSArray10gMetaClassE'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe0008827f80",
+      "original_size": 180,
+      "original_sha256": "75f5b75ab1dc4797bb4339cd9e74f847d13bf0297beba29b33087a28bb6803ea",
+      "native_symbol": "__ZN20OSCollectionIterator14withCollectionEPK12OSCollection",
+      "evidence": "11417.140.69 ref TU span [__ZN20OSCollectionIteratorC2Ev..__ZN6OSData18setDeallocFunctionEPFvPvjE], unique candidate, pac_eq=['0xcda1', '0x1601', '0xcda1', '0xbffe', '0xcda1', '0x3a87'], drefs=['__ZN20OSCollectionIterator10gMetaClassE'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe000882981c",
+      "original_size": 180,
+      "original_sha256": "a0032376903cf4c2e11c0ac8cd676cdbd65bb3f319a2bb8508ee4eb1055bcb73",
+      "native_symbol": "__ZN6OSData12withCapacityEj",
+      "evidence": "11417.140.69 ref TU span [__ZN6OSDataC2Ev..__ZN6OSData9withBytesEPKvj], unique candidate, pac_eq=['0xcda1', '0x1601', '0xcda1', '0xd405', '0xcda1', '0x3a87'], drefs=['__ZN6OSData10gMetaClassE'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe0008829a58",
+      "original_size": 180,
+      "original_sha256": "c424584a472c8657ac83cebf6193aa52e9c218057488119ad2c7d7d84b30a8c1",
+      "native_symbol": "__ZN6OSData8withDataEPKS_",
+      "evidence": "11417.140.69 ref TU span [__ZN6OSData15withBytesNoCopyEPvj..__ZN6OSData14clipForCopyoutEv], score 28 vs 22, pac_eq=['0xcda1', '0x1601', '0xcda1', '0x519', '0xcda1', '0x3a87'], drefs=['__ZN6OSData10gMetaClassE'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe0008829b0c",
+      "original_size": 204,
+      "original_sha256": "cd17bf249bd2a2f44a2536ba4abe1935deb50db3006c6305fe4598895836dcac",
+      "native_symbol": "__ZN6OSData8withDataEPKS_jj",
+      "evidence": "11417.140.69 ref TU span [__ZN6OSData15withBytesNoCopyEPvj..__ZN6OSData14clipForCopyoutEv], unique candidate, pac_eq=['0xcda1', '0x1601', '0xcda1', '0xdca3', '0xcda1', '0x3a87'], drefs=['__ZN6OSData10gMetaClassE'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe000882c980",
+      "original_size": 180,
+      "original_sha256": "c7657ad48d20199e8156116b657f5030a4f92b50279514f566c22c9267fe7397",
+      "native_symbol": "__ZN12OSDictionary12withCapacityEj",
+      "evidence": "11417.140.69 ref TU span [__ZN12OSDictionaryC2Ev..__ZN12OSDictionary9setObjectERK11OSSharedPtrIK8OSSymbolERKS0_IK15OSMetaClassBaseE], score 28 vs 22, pac_eq=['0xcda1', '0x1601', '0xcda1', '0x9c02', '0xcda1', '0x3a87'], drefs=['__ZN12OSDictionary10gMetaClassE'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe000882ca34",
+      "original_size": 220,
+      "original_sha256": "338f8d9fc6f3b94516742d7c5bf86d74850caaf303315b5ec183f34d4f3845fd",
+      "native_symbol": "__ZN12OSDictionary11withObjectsEPPK8OSObjectPPK8OSSymboljj",
+      "evidence": "11417.140.69 ref TU span [__ZN12OSDictionaryC2Ev..__ZN12OSDictionary9setObjectERK11OSSharedPtrIK8OSSymbolERKS0_IK15OSMetaClassBaseE], score 28 vs 22, pac_eq=['0xcda1', '0x1601', '0xcda1', '0x161b', '0xcda1', '0x3a87'], drefs=['__ZN12OSDictionary10gMetaClassE'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe000882cb10",
+      "original_size": 220,
+      "original_sha256": "04c2aaa645fe4473e01c0770ced7d513d488f6f236c4869574841329de6a9c7f",
+      "native_symbol": "__ZN12OSDictionary11withObjectsEPPK8OSObjectPPK8OSStringjj",
+      "evidence": "11417.140.69 ref TU span [__ZN12OSDictionaryC2Ev..__ZN12OSDictionary9setObjectERK11OSSharedPtrIK8OSSymbolERKS0_IK15OSMetaClassBaseE], unique candidate, pac_eq=['0xcda1', '0x1601', '0xcda1', '0x1f1', '0xcda1', '0x3a87'], drefs=['__ZN12OSDictionary10gMetaClassE'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe000882cbec",
+      "original_size": 196,
+      "original_sha256": "1d6a9cab71141578532e6491571b01e8ce2070db72f252d9c6b103a436572350",
+      "native_symbol": "__ZN12OSDictionary14withDictionaryEPKS_j",
+      "evidence": "11417.140.69 ref TU span [__ZN12OSDictionaryC2Ev..__ZN12OSDictionary9setObjectERK11OSSharedPtrIK8OSSymbolERKS0_IK15OSMetaClassBaseE], score 28 vs 22, pac_eq=['0xcda1', '0x1601', '0xcda1', '0xf45c', '0xcda1', '0x3a87'], drefs=['__ZN12OSDictionary10gMetaClassE'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe000882cf34",
+      "original_size": 172,
+      "original_sha256": "0d6eeed996a436df3b38a0bc87d2b4d50bbe8ba27410a7a92ddc2a8e94e4e7b9",
+      "native_symbol": "__ZN12OSDictionary14iterateObjectsEU13block_pointerFbPK8OSSymbolP8OSObjectE",
+      "evidence": "11417.140.69 ref TU span [__ZN12OSDictionary8copyKeysEv..__ZNK10OSIterator12getMetaClassEv], score 16 vs 8, pac_overlap, ldst_eq."
+    },
+    {
+      "original": "0xfffffe000885a434",
+      "original_size": 196,
+      "original_sha256": "b020a022becae27f76cf9d4441300b7021a7eeecc633e5dbcfb3ced7a21b0a60",
+      "native_symbol": "__ZN8OSNumber10withNumberEPKcj",
+      "evidence": "11417.140.69 ref TU span [__ZN8OSNumber10withNumberEyj..__ZN8OSNumber10withDoubleEd], unique candidate, pac_eq=['0xcda1', '0x1601', '0xcda1', '0x4622', '0xcda1', '0x3a87'], drefs=['__ZN8OSNumber10gMetaClassE'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe000885bd20",
+      "original_size": 204,
+      "original_sha256": "8e14a92ab2923b50106898e34549040792807aaa7326d89235eb34bec66ad1b5",
+      "native_symbol": "__ZN12OSOrderedSet12withCapacityEjPFiPK15OSMetaClassBaseS2_PvES3_",
+      "evidence": "PAC 0x452d + OSOrderedSet::gMetaClass between OSOrderedSet::OSOrderedSet and OSOrderedSetBlockToFunc."
+    },
+    {
+      "original": "0xfffffe000885e728",
+      "original_size": 180,
+      "original_sha256": "931adea86131af5b9d4f7e4216b34053f4b05b7ae8beb9d398eebd91aa2a198e",
+      "native_symbol": "__ZN11OSSerialize12withCapacityEj",
+      "evidence": "11417.140.69 ref TU span [__ZN11OSSerializeC2Ev..__ZN12OSSerializer9MetaClassC1Ev], unique candidate, pac_eq=['0xcda1', '0x1601', '0xcda1', '0x8653', '0xcda1', '0x3a87'], drefs=['__ZN11OSSerialize10gMetaClassE'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe000885ea50",
+      "original_size": 200,
+      "original_sha256": "781a9ba80f7c33ecf7e7b9fd73b6de86a9cb55c9135dba27e1a51086bcd2b642",
+      "native_symbol": "__ZN12OSSerializer9forTargetEPvPFbS0_S0_P11OSSerializeES0_",
+      "evidence": "Disassembly verified 1:1 against 11417.140.69 ref (3 args, PAC 0x4a6a)."
+    },
+    {
+      "original": "0xfffffe000885eb18",
+      "original_size": 216,
+      "original_sha256": "3c7bca58a2e11120b2466afd60e4f603a36dd102688113d7cd4022ea42180574",
+      "native_symbol": "__ZN12OSSerializer9withBlockEU13block_pointerFbP11OSSerializeE",
+      "evidence": "11417.140.69 ref TU span [__ZN12OSSerializerC2Ev..__ZNK5OSSet9isEqualToEPKS_], unique candidate, pac_eq=['0xcda1', '0x1601', '0xcda1', '0x4a6a', '0xcda1', '0x3a87'], drefs=['__ZN12OSSerializer10gMetaClassE'], calls=['__Block_copy', '__Block_release'], ldst_eq, imms_eq."
+    },
+    {
+      "original": "0xfffffe0008860714",
+      "original_size": 204,
+      "original_sha256": "bbd48c0495534e0ee1f97b28a3428a503dfe289ff2a68e030340ef5029ee6071",
+      "native_symbol": "__ZN5OSSet11withObjectsEPPK8OSObjectjj",
+      "evidence": "11417.140.69 ref TU span [__ZN5OSSet12withCapacityEj..__ZN5OSSet9setObjectERK11OSSharedPtrIK15OSMetaClassBaseE], score 26 vs 22, pac_eq=['0xcda1', '0x1601', '0xcda1', '0x354a', '0xcda1', '0x3a87'], drefs=['__ZN5OSSet10gMetaClassE'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe00088607e0",
+      "original_size": 196,
+      "original_sha256": "54cf18deeaacc8307137f7bd2b613d6864ffc7820d2db0f51a0b6a359a6045f0",
+      "native_symbol": "__ZN5OSSet9withArrayEPK7OSArrayj",
+      "evidence": "11417.140.69 ref TU span [__ZN5OSSet12withCapacityEj..__ZN5OSSet9setObjectERK11OSSharedPtrIK15OSMetaClassBaseE], unique candidate, pac_eq=['0xcda1', '0x1601', '0xcda1', '0xb26e', '0xcda1', '0x3a87'], drefs=['__ZN5OSSet10gMetaClassE'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe00088608a4",
+      "original_size": 196,
+      "original_sha256": "95b4e8c3430c86c8b8429a10ef608de9f2128e8fd60d93b3cb1cafdefa3274ba",
+      "native_symbol": "__ZN5OSSet7withSetEPKS_j",
+      "evidence": "11417.140.69 ref TU span [__ZN5OSSet12withCapacityEj..__ZN5OSSet9setObjectERK11OSSharedPtrIK15OSMetaClassBaseE], score 28 vs 22, pac_eq=['0xcda1', '0x1601', '0xcda1', '0xb327', '0xcda1', '0x3a87'], drefs=['__ZN5OSSet10gMetaClassE'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe0008861c78",
+      "original_size": 180,
+      "original_sha256": "48b0159cd6d39ce57e3ebe7053b2c55ea0c7e8f6763210a82ad4eb74b2090fa2",
+      "native_symbol": "__ZN8OSString10withStringEPKS_",
+      "evidence": "11417.140.69 ref TU span [__ZN8OSString22initWithStringOfLengthEPKcm..__ZN8OSString11withCStringEPKc], unique candidate, pac_eq=['0xcda1', '0x1601', '0xcda1', '0x8a2f', '0xcda1', '0x3a87'], drefs=['__ZN8OSString10gMetaClassE'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe0008861de0",
+      "original_size": 180,
+      "original_sha256": "3fc58358f55b6493e90214a296870776d64da1fe01b893a9132995f5e9e467b9",
+      "native_symbol": "__ZN8OSString17withCStringNoCopyEPKc",
+      "evidence": "11417.140.69 ref TU span [__ZN8OSString11withCStringEPKc..__ZN8OSString11withCStringEPKcm], unique candidate, pac_eq=['0xcda1', '0x1601', '0xcda1', '0xa6ed', '0xcda1', '0x3a87'], drefs=['__ZN8OSString10gMetaClassE'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe0008863c3c",
+      "original_size": 252,
+      "original_sha256": "800ae49d1d4019baa79ab0c5b537bb86de661ccff0ed411763adc564aeee8a64",
+      "native_symbol": "__ZN8OSSymbol10withStringEPK8OSString",
+      "evidence": "Right before OSSymbol::withCStringNoCopy; checks OSString and calls OSSymbolPool."
+    },
+    {
+      "original": "0xfffffe0008863d38",
+      "original_size": 364,
+      "original_sha256": "1f22254fa22637a363607b1b810bc45a52c042d84776ae0f6ca124da57d03078",
+      "native_symbol": "__ZN8OSSymbol17withCStringNoCopyEPKc",
+      "evidence": "Between OSSymbol::withString and OSSymbol::withCString; checks rorgn_contains + OSSymbolPool::findSymbol."
+    },
+    {
+      "original": "0xfffffe00088684d8",
+      "original_size": 180,
+      "original_sha256": "0034fcdc031de133babdd7c6b0ecf92e4ef1342a13c19dba2d4d6a9a47ae06e6",
+      "native_symbol": "__ZN11OSSerialize10setIndexedEb",
+      "evidence": "11417.140.69 ref TU span [__ZN11OSSerialize18binaryWithCapacityEjPFPK15OSMetaClassBasePvPS_P12OSCollectionPK8OSSymbolS2_ES3_..__ZN11OSSerialize15addBinaryObjectEPK15OSMetaClassBasejPKvjPj], unique candidate, pac_eq=['0xcda1', '0x1601', '0xcda1', '0xd405', '0xcda1', '0x3a87'], drefs=['__ZN6OSData10gMetaClassE'], ldst_eq, imms_eq."
+    },
+    {
+      "original": "0xfffffe000887a860",
+      "original_size": 280,
+      "original_sha256": "bae4d6226136fef73f20017c32aee539ac243a45a4fef9a0d74f37139db6f241",
+      "native_symbol": "_SHA1Init",
+      "evidence": "11417.140.69 ref TU span [_SHA512_Final.._SHA1Update], unique candidate, drefs=['___stack_chk_guard'], calls=['___bzero', '___stack_chk_fail'], imms_eq."
+    },
+    {
+      "original": "0xfffffe0008896828",
+      "original_size": 156,
+      "original_sha256": "a56970fe324fe5b8f989640b61bf8f0a454e748d929d6c4f03568c022c70d09d",
+      "native_symbol": "__Z20IODTMatchNubWithKeysP15IORegistryEntryPKc",
+      "evidence": "11417.140.69 ref TU span [__Z18IODTCompareNubNamePK15IORegistryEntryP8OSStringR11OSSharedPtrIS2_E..__Z23IODTFindMatchingEntriesP15IORegistryEntryjPKc], unique candidate, pac_eq=['0xcda1', '0xcbcc', '0xcda1', '0x3a87'], calls=['__Z13OSUnserializePKcPP8OSString'], imms_eq."
+    },
+    {
+      "original": "0xfffffe00088a1ef0",
+      "original_size": 216,
+      "original_sha256": "1f9c1985004ffde5978dc72115ca6b8236293e8d02f62f764f27cf1562fa3934",
+      "native_symbol": "__ZN15IORegistryEntry16propertyHasValueEPKcPK8OSObject",
+      "evidence": "11417.140.69 ref TU span [__ZN15IORegistryEntry16propertyHasValueEPK8OSSymbolPK8OSObject..__ZNK15IORegistryEntry14propertyExistsEPK8OSSymbolPK15IORegistryPlanej], score 25 vs 14, pac_eq=['0xcda1', '0x5a20', '0xcda1', '0xfc74', '0xcda1', '0x3a87'], ldst_eq, imms_eq."
+    },
+    {
+      "original": "0xfffffe00088a2250",
+      "original_size": 216,
+      "original_sha256": "94dd346c2eda9c0c1d84a2d676368b725d94212344440e0370048876bd9ac953",
+      "native_symbol": "__ZNK15IORegistryEntry16propertyHasValueEPKcPK8OSObjectPK15IORegistryPlanej",
+      "evidence": "11417.140.69 ref TU span [__ZNK15IORegistryEntry14propertyExistsEPKcPK15IORegistryPlanej..__ZL28IORegistryEntryActionToBlockP8OSObjectPvS1_S1_S1_], score 22 vs 14, pac_eq=['0xcda1', '0x5c68', '0xcda1', '0xfc74', '0xcda1', '0x3a87'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe00088c3e0c",
+      "original_size": 300,
+      "original_sha256": "116a7747b57f7932182465b0852563ec342d26b3aa7a70b6ccbbb0f3c71054a6",
+      "native_symbol": "__ZN9IOService15serviceMatchingEPK8OSStringP12OSDictionary",
+      "evidence": "Calls OSSymbol::withString, refs gIOProviderClassKey and OSDictionary::gMetaClass."
+    },
+    {
+      "original": "0xfffffe00088c4504",
+      "original_size": 300,
+      "original_sha256": "a6661345fc124cee4fe5c9213107beb20842b0857158d92c3e5c217c4c6d0dd7",
+      "native_symbol": "__ZN9IOService12nameMatchingEPKcP12OSDictionary",
+      "evidence": "11417.140.69 ref TU span [__ZN9IOService15serviceMatchingEPKcP12OSDictionary..__ZN9IOService16resourceMatchingEPKcP12OSDictionary], score 27 vs 19, pac_eq=['0xcda1', '0x8d9e', '0xcda1', '0x3a87', '0xcda1', '0x1601', '0xcda1', '0x9c02', '0xcda1', '0x3a87'], drefs=['__ZN12OSDictionary10gMetaClassE', '_gIONameMatchKey'], calls=['__ZN8OSSymbol11withCStringEPKc'], imms_eq."
+    },
+    {
+      "original": "0xfffffe00088c5004",
+      "original_size": 400,
+      "original_sha256": "e1296b8d3f83e7746ad17aea66bed609171c1ad68750a01d95adda9542978257",
+      "native_symbol": "__ZN9IOService23registryEntryIDMatchingEyP12OSDictionary",
+      "evidence": "Refs OSNumber::gMetaClass and OSDictionary::gMetaClass between propertyMatching and passiveMatch."
+    },
+    {
+      "original": "0xfffffe00088dfa50",
+      "original_size": 36,
+      "original_sha256": "134e31cbd967193085501ef8945f8954e9056715e45c7684ff7ff9ed9fd25f00",
+      "native_symbol": "__ZN9IOService13getPowerStateEv",
+      "evidence": "11417.140.69 ref TU span [__ZN9IOService17getAggressivenessEmPm..__ZN9IOService13askChangeDownEm], unique candidate, ldst_eq."
+    },
+    {
+      "original": "0xfffffe00088f1b3c",
+      "original_size": 220,
+      "original_sha256": "411197765945686aac1b2493ded6fcb8d260783f299fb98323382ce4a0fa3ced",
+      "native_symbol": "__ZN22IOInterruptEventSource20interruptEventSourceEP8OSObjectPFvS1_PS_iEP9IOServicei",
+      "evidence": "11417.140.69 ref TU span [__ZN22IOInterruptEventSourceC2Ev..__ZN22IOInterruptEventSource20interruptEventSourceEP8OSObjectP9IOServiceiU13block_pointerFvPS_iE], unique candidate, pac_eq=['0xcda1', '0x1601', '0xcda1', '0x8e8e', '0xcda1', '0x3a87'], drefs=['__ZN22IOInterruptEventSource10gMetaClassE'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe00088f3110",
+      "original_size": 196,
+      "original_sha256": "597a3848d6c3c409325a75f44af162f0ecfeccc9506d6ffa8a15c51b7ff82a6b",
+      "native_symbol": "__ZN13IOCommandGate11commandGateEP8OSObjectPFiS1_PvS2_S2_S2_E",
+      "evidence": "11417.140.69 ref TU span [__ZN13IOCommandGateC2Ev..__ZN13IOCommandGate14runActionBlockEU13block_pointerFivE], unique candidate, pac_eq=['0xcda1', '0x1601', '0xcda1', '0x3d45', '0xcda1', '0x3a87'], drefs=['__ZN13IOCommandGate10gMetaClassE'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe00088f4948",
+      "original_size": 180,
+      "original_sha256": "ef2f2078d019bc673e6c2750b418ce320a8f9ee5c27d36e4cbe30cb3e751756b",
+      "native_symbol": "__ZN13IOCommandPool12withWorkLoopEP10IOWorkLoop",
+      "evidence": "11417.140.69 ref TU span [__ZN13IOCommandPoolC2Ev..__ZN16IODMAEventSource4initEP8OSObjectP9IOServicePFvS1_PS_P12IODMACommandiyyES8_j], score 28 vs 20, pac_eq=['0xcda1', '0x1601', '0xcda1', '0x93e9', '0xcda1', '0x3a87'], drefs=['__ZN13IOCommandPool10gMetaClassE'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe00088f5ca8",
+      "original_size": 236,
+      "original_sha256": "b556874e910b5488e644875512021235ad104d3a2e9cc50e7e6f890f11b42030",
+      "native_symbol": "__ZN16IODMAEventSource14dmaEventSourceEP8OSObjectP9IOServicePFvS1_PS_P12IODMACommandiyyES8_j",
+      "evidence": "11417.140.69 ref TU span [__ZN16IODMAEventSourceC2Ev..__ZNK28IOFilterInterruptEventSource15getFilterActionEv], unique candidate, pac_eq=['0xcda1', '0x1601', '0xcda1', '0x6e5b', '0xcda1', '0x3a87'], drefs=['__ZN16IODMAEventSource10gMetaClassE'], ldst_eq, imms_eq."
+    },
+    {
+      "original": "0xfffffe00088f69f4",
+      "original_size": 236,
+      "original_sha256": "2118d2730fb57f23b2f7ca8ec07f79cd2f1d093e99e8c16ceec4d1c26b402b22",
+      "native_symbol": "__ZN28IOFilterInterruptEventSource26filterInterruptEventSourceEP8OSObjectPFvS1_P22IOInterruptEventSourceiEPFbS1_PS_EP9IOServicei",
+      "evidence": "11417.140.69 ref TU span [__ZN28IOFilterInterruptEventSource20interruptEventSourceEP8OSObjectPFvS1_P22IOInterruptEventSourceiEP9IOServicei..__ZN28IOFilterInterruptEventSource26filterInterruptEventSourceEP8OSObjectP9IOServiceiU13block_pointerFvP22IOInterruptEventSourceiEU13block_pointerFbPS_E], unique candidate, pac_eq=['0xcda1', '0x1601', '0xcda1', '0xe956', '0xcda1', '0x3a87'], drefs=['__ZN28IOFilterInterruptEventSource10gMetaClassE'], ldst_eq, imms_eq."
+    },
+    {
+      "original": "0xfffffe00088f99a4",
+      "original_size": 196,
+      "original_sha256": "6b7efa3aae16741bb7b845a2b302f5f143624a7e7de20bfd89e24e4f30fed54f",
+      "native_symbol": "__ZN24IOBufferMemoryDescriptorD2Ev",
+      "evidence": "11417.140.69 ref TU span [__ZN24IOBufferMemoryDescriptorC1EPK11OSMetaClass..__ZN24IOBufferMemoryDescriptordlEPvm], unique candidate, pac_overlap, dref_overlap, ldst_eq."
+    },
+    {
+      "original": "0xfffffe00088f9cec",
+      "original_size": 232,
+      "original_sha256": "170b7f6df14a8f1b5c6b375a5fcc37a7b23d3bd94940197e8866556918182384",
+      "native_symbol": "__ZN24IOBufferMemoryDescriptor17inTaskWithOptionsEP4taskjmm",
+      "evidence": "Disassembly verified: mov x4, x19; mov x5, #0 before initTaskWithOptions (PAC 0x1c03)."
+    },
+    {
+      "original": "0xfffffe00088f9dd4",
+      "original_size": 248,
+      "original_sha256": "39874ac9080da877b0388106020f5f7c7296244e50caed5dd4f024a045feaf1b",
+      "native_symbol": "__ZN24IOBufferMemoryDescriptor17inTaskWithOptionsEP4taskjmmjj",
+      "evidence": "11417.140.69 ref TU span [__ZN24IOBufferMemoryDescriptor18initWithGuardPagesEP4taskjy..__ZN24IOBufferMemoryDescriptor11withOptionsEjmm], score 31 vs 20, pac_eq=['0xcda1', '0x1601', '0xcda1', '0x1c03', '0xcda1', '0x3a87'], drefs=['__ZN24IOBufferMemoryDescriptor10gMetaClassE'], ldst_eq, imms_eq."
+    },
+    {
+      "original": "0xfffffe00088f9ecc",
+      "original_size": 232,
+      "original_sha256": "c7c893752e41a2cd27889168245bfd8328f4e8e69516275213bbfe1cbbe727fd",
+      "native_symbol": "__ZN24IOBufferMemoryDescriptor22inTaskWithPhysicalMaskEP4taskjyy",
+      "evidence": "Disassembly verified: mov w4, #1; mov x5, x19 before initTaskWithOptions (PAC 0x1c03)."
+    },
+    {
+      "original": "0xfffffe00088fa190",
+      "original_size": 236,
+      "original_sha256": "bad3745e2c4a788e85935a56cafcc0be153452273061e0d623e5d999a9b54ed8",
+      "native_symbol": "__ZN24IOBufferMemoryDescriptor12withCapacityEmjb",
+      "evidence": "11417.140.69 ref TU span [__ZN24IOBufferMemoryDescriptor11withOptionsEjmm..__ZN24IOBufferMemoryDescriptor9withBytesEPKvmjb], unique candidate, pac_eq=['0xcda1', '0x1601', '0xcda1', '0x1c03', '0xcda1', '0x3a87'], drefs=['__ZN24IOBufferMemoryDescriptor10gMetaClassE', '_kernel_task'], imms_eq."
+    },
+    {
+      "original": "0xfffffe00088fd570",
+      "original_size": 168,
+      "original_sha256": "3d42c38d4e923f57c6d8978b048beeb03e31dee16858b6e26baec112d160182a",
+      "native_symbol": "__ZN12IODMACommandD2Ev",
+      "evidence": "11417.140.69 ref TU span [__ZN12IODMACommandC1EPK11OSMetaClass..__ZN12IODMACommanddlEPvm], unique candidate, pac_eq=['0xcda1', '0xcda1', '0x3a87', '0xcda1', '0x3a87'], drefs=['__ZTV12IODMACommand'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe00088fd9dc",
+      "original_size": 268,
+      "original_sha256": "1b526999f3ba58362f5674d84aad8b5d3eb8ab05919afa74936ea9e943fa76a7",
+      "native_symbol": "__ZN12IODMACommand17withSpecificationEPFbPS_NS_9Segment64EPvjEhyNS_14MappingOptionsEyjP8IOMapperS2_",
+      "evidence": "11417.140.69 ref TU span [__ZN12IODMACommandC2Ev..__ZN12IODMACommand17getNumAddressBitsEv], score 28 vs 18, pac_eq=['0xcda1', '0x1601', '0xcda1', '0x1be2', '0xcda1', '0x3a87'], drefs=['__ZN12IODMACommand10gMetaClassE'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe00088fdae8",
+      "original_size": 132,
+      "original_sha256": "811d2bd747c8bb8a34d4f58c37ea2f4918213d1540ef180c697dd3e758c801eb",
+      "native_symbol": "__ZNK12IODMACommand21getIOMemoryDescriptorEv",
+      "evidence": "Exact SHA-256 match to reviewed fixture symbol __ZNK12IODMACommand21getIOMemoryDescriptorEv."
+    },
+    {
+      "original": "0xfffffe000890e734",
+      "original_size": 212,
+      "original_sha256": "2ea17020e3df71a9cac50e2886bfd4bd1af535eb9931ebc3cfb23c6bf9bfe1ca",
+      "native_symbol": "__ZN18IOMemoryDescriptor19withPhysicalAddressEyyj",
+      "evidence": "Disassembly verified 1:1: stp x0,x1,[sp]; mov x19,x2; IOGeneralMemoryDescriptor::gMetaClass."
+    },
+    {
+      "original": "0xfffffe000890e808",
+      "original_size": 236,
+      "original_sha256": "9ff086e31ec6f28c5f23ad08026c26bd0fa7ba4148c4e45bb8f7e94f7d735afc",
+      "native_symbol": "__ZN18IOMemoryDescriptor17withAddressRangesEP14IOVirtualRangejjP4task",
+      "evidence": "Disassembly verified 1:1: 4 args saved to x19-x22; IOGeneralMemoryDescriptor::gMetaClass."
+    },
+    {
+      "original": "0xfffffe000890e8f4",
+      "original_size": 244,
+      "original_sha256": "eda6caef0837065766f3fa68c23821e4cc32aed7669cc326c2a425af1046c1e2",
+      "native_symbol": "__ZN18IOMemoryDescriptor11withOptionsEPvjjP4taskjP8IOMapper",
+      "evidence": "11417.140.69 ref TU span [__ZN18IOMemoryDescriptor16withAddressRangeEyyjP4task..__ZN18IOMemoryDescriptor30withPersistentMemoryDescriptorEPS_], unique candidate, pac_eq=['0xcda1', '0x1601', '0xcda1', '0xfe46', '0xcda1', '0x3a87'], drefs=['__ZN25IOGeneralMemoryDescriptor10gMetaClassE'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe000890ebac",
+      "original_size": 12,
+      "original_sha256": "6240b6a6309c0e043e5ba016cc8eb9ee21d5247fabbea77e52c9cae3e90b0e38",
+      "native_symbol": "__ZN18IOMemoryDescriptor8getFlagsEv",
+      "evidence": "Disassembly verified 1:1 against native IOMemoryDescriptor::getFlags(): hint #34; ldr w0, [x0, #32]; ret."
+    },
+    {
+      "original": "0xfffffe000893cc6c",
+      "original_size": 100,
+      "original_sha256": "e157d896579345f8bef5e7bf296b76bdf925907ef381cdd08f4a7aa0d84b942f",
+      "native_symbol": "__ZN12IOUserClient27copyObjectForPortNameInTaskEP4taskjPP8OSObject",
+      "evidence": "11417.140.69 ref TU span [__ZN12IOUserClient27copyPortNameForObjectInTaskEP4taskP8OSObjectPj..__ZN12IOUserClient27copyObjectForPortNameInTaskEP4taskjR11OSSharedPtrI8OSObjectE], unique candidate, pac_eq=['0x8280'], calls=['_iokit_lookup_object_in_space_with_port_name'], ldst_eq, imms_eq."
+    },
+    {
+      "original": "0xfffffe00089490a0",
+      "original_size": 180,
+      "original_sha256": "3fa7b8441d87f2c4b817469f44701d02278186f5a3b37e2c0360c59944e91c5c",
+      "native_symbol": "__ZN17IOSharedDataQueue12withCapacityEj",
+      "evidence": "11417.140.69 ref TU span [__ZN17IOSharedDataQueueC2Ev..__ZN17IOSharedDataQueue12setQueueSizeEj], unique candidate, pac_eq=['0xcda1', '0x1601', '0xcda1', '0xa44d', '0xcda1', '0x3a87'], drefs=['__ZN17IOSharedDataQueue10gMetaClassE'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe0008949154",
+      "original_size": 196,
+      "original_sha256": "31bcf89f93ab4d8c383e006fe05537e6cb3dcd99f90e5fd481a0762105938fed",
+      "native_symbol": "__ZN17IOSharedDataQueue11withEntriesEjj",
+      "evidence": "11417.140.69 ref TU span [__ZN17IOSharedDataQueueC2Ev..__ZN17IOSharedDataQueue12setQueueSizeEj], score 28 vs 20, pac_eq=['0xcda1', '0x1601', '0xcda1', '0x9436', '0xcda1', '0x3a87'], drefs=['__ZN17IOSharedDataQueue10gMetaClassE'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe000894beb4",
+      "original_size": 732,
+      "original_sha256": "bd7e2f24de7feb1bb512aebaa69fa50529e504f19c48b126f388ebe551b8d534",
+      "native_symbol": "__ZN10IOReporter16updateAllReportsEP5OSSetP19IOReportChannelListjPvS4_",
+      "evidence": "11417.140.69 ref TU span [__ZN10IOReporter15configureReportEP19IOReportChannelListjPvS2_..__ZN10IOReporter10addChannelEyPKc], score 18 vs 12, pac_overlap, drefs=['__ZN10IOReporter10gMetaClassE', '__ZN20OSCollectionIterator10gMetaClassE'], calls=['_hw_lock_lock_contended', '_hw_lock_unlock']."
+    },
+    {
+      "original": "0xfffffe000894c190",
+      "original_size": 312,
+      "original_sha256": "d8c635c8a89791cca829883eddb656cbd94fe136752c2fd1bef84f1e0257eb5f",
+      "native_symbol": "__ZN10IOReporter12updateReportEP19IOReportChannelListjPvS2_",
+      "evidence": "11417.140.69 ref TU span [__ZN10IOReporter15configureReportEP19IOReportChannelListjPvS2_..__ZN10IOReporter10addChannelEyPKc], unique candidate, pac_eq=['0xcda1', '0xc214'], calls=['_hw_lock_lock_contended', '_hw_lock_unlock']."
+    },
+    {
+      "original": "0xfffffe000894d6e8",
+      "original_size": 204,
+      "original_sha256": "b879d33a32d5b3156c040aadc3e4140f95637a01f630b10dd7e9eee2a66f6574",
+      "native_symbol": "__ZN16IOSimpleReporter4withEP9IOServicety",
+      "evidence": "11417.140.69 ref TU span [__ZN16IOSimpleReporterC2Ev..__ZN16IOSimpleReporter8setValueEyx], unique candidate, pac_eq=['0xcda1', '0x1601', '0xcda1', '0x3fb7', '0xcda1', '0x3a87'], drefs=['__ZN16IOSimpleReporter10gMetaClassE'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe000894d8c4",
+      "original_size": 280,
+      "original_sha256": "6b8b8cadfb599eb80960281b6525b5de5a24dfd4cdac1361a6030adfb4785f9c",
+      "native_symbol": "__ZN16IOSimpleReporter14incrementValueEyx",
+      "evidence": "11417.140.69 ref TU span [__ZN16IOSimpleReporter8setValueEyx..__ZN16IOSimpleReporter8getValueEy], unique candidate, pac_overlap, calls=['__ZN10IOReporter12lockReporterEv', '_hw_lock_unlock'], imms_eq."
+    },
+    {
+      "original": "0xfffffe000894f330",
+      "original_size": 236,
+      "original_sha256": "74f03c84c75cb6e6eeb15a64266187824bbae215aee4de02a6eee20103061a16",
+      "native_symbol": "__ZN15IOStateReporter4withEP9IOServicetiy",
+      "evidence": "11417.140.69 ref TU span [__ZN15IOStateReporterC2Ev..__ZN15IOStateReporter16_getStateIndicesEyyPiS0_], unique candidate, pac_eq=['0xcda1', '0x1601', '0xcda1', '0x6746', '0xcda1', '0x3a87'], drefs=['__ZN15IOStateReporter10gMetaClassE'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe0008951260",
+      "original_size": 336,
+      "original_sha256": "cf51082141d5f15c117d779b8f24b70d5fa53d7b5bfe810ec2d0cd85968cd010",
+      "native_symbol": "__ZN19IOHistogramReporter4withEP9IOServicetyPKcyiP24IOHistogramSegmentConfig",
+      "evidence": "11417.140.69 ref TU span [__ZN19IOHistogramReporterC2Ev..__ZN19IOHistogramReporter20overrideBucketValuesEjyxxx], unique candidate, pac_eq=['0xcda1', '0x1601', '0xcda1', '0x9ebf', '0xcda1', '0x3a87', '0xcda1', '0x3a87'], drefs=['__ZN19IOHistogramReporter10gMetaClassE'], calls=['__ZN8OSSymbol11withCStringEPKc'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe00089523f4",
+      "original_size": 348,
+      "original_sha256": "3b6e1641a1a21ea944732127aab6f9ffe725deb789d26ad35ac0328ca6df3d47",
+      "native_symbol": "__ZN14IOReportLegend4withEP7OSArray",
+      "evidence": "11417.140.69 ref TU span [__ZN14IOReportLegendC2Ev..__ZN14IOReportLegend9getLegendEv], score 26 vs 13, pac_eq=['0xcda1', '0x1601', '0xcda1', '0x1601', '0xcda1', '0x8442', '0xcda1', '0x3a87', '0xcda1', '0x3a87', '0xcda1', '0x3a87'], drefs=['__ZN14IOReportLegend10gMetaClassE', '__ZN7OSArray10gMetaClassE'], ldst_eq."
+    },
+    {
+      "original": "0xfffffe0008952668",
+      "original_size": 808,
+      "original_sha256": "f39b675f979ae558e3d99e4e8fc0dcc702d4300364ac870133f5ce7afc6fba98",
+      "native_symbol": "__ZN14IOReportLegend17addReporterLegendEP9IOServiceP10IOReporterPKcS5_",
+      "evidence": "11417.140.69 ref TU span [__ZN14IOReportLegend9getLegendEv..__ZN14IOReportLegend14addLegendEntryEP12OSDictionaryPKcS3_], unique candidate, pac_overlap, dref_overlap, strs=['IOReportLegend'], calls=['__ZN10IOReporter12createLegendEv', '__ZN14IOReportLegend14addLegendEntryEP12OSDictionaryPKcS3_'], imms_eq."
+    },
+    {
+      "original": "0xfffffe00089537cc",
+      "original_size": 392,
+      "original_sha256": "f6f20c11119d70341c0b23e3eb972a34883ee154fd4a66f015a8c05702681484",
+      "native_symbol": "_strtoq",
+      "evidence": "11417.140.69 ref TU span [_strtoul.._strtouq], unique candidate, ldst_set_eq."
+    },
+    {
+      "original": "0xfffffe000897773c",
+      "original_size": 276,
+      "original_sha256": "5b692eb606ee7de9905aecdbde7450dc68efe06c7ef1a138279ea6ab50a7d8f2",
+      "native_symbol": "__ZN19IOPerfControlClient15copyWorkContextEv",
+      "evidence": "11417.140.69 ref TU span [__ZN19IOPerfControlClient10copyClientEP9IOServicey..__ZN19IOPerfControlClient29workSubmitAndBeginWithContextEP9IOServiceP8OSObjectPNS_14WorkSubmitArgsEPNS_13WorkBeginArgsE], unique candidate, pac_overlap, drefs=['__ZN24IOPerfControlWorkContext10gMetaClassE', '__ZTV24IOPerfControlWorkContext'], calls=['_kalloc_ext', '_kalloc_type_impl'], imms_eq."
+    },
+    {
+      "original": "0xfffffe00089aba90",
+      "original_size": 40,
+      "original_sha256": "03682db9feb659a31f026b00634724baf536d17963ddd5470bb0a2ffe8ddd9bf",
+      "native_symbol": "_PE_parse_boot_argn",
+      "evidence": "11417.140.69 ref TU span [_SecureDTRestartPropertyIteration.._PE_parse_boot_argn_internal], unique candidate, calls=['_PE_parse_boot_argn_internal']."
+    }
+  ],
+  "data": [
+    {
+      "original": "0xfffffe0007042a50",
+      "native_symbol": "_PE_arm_debug_panic_hook",
+      "addend": 0,
+      "evidence": "22G100 __TEXT,__const slot -0x28 before @(#)VERSION (matching 11417.140.69 RELEASE ref); AppleARMWatchdogTimer loads and installs PAC-signed (0x2abe) panic hook here."
+    },
+    {
+      "original": "0xfffffe0007cac164",
+      "native_symbol": "_kernel_map",
+      "addend": 4,
+      "evidence": "FairPlayIOKit interior +4 pointer into _kernel_map (0xfffffe0007cac160 + 4)."
+    },
+    {
+      "original": "0xfffffe000afbc700",
+      "native_symbol": "_vfs_smr",
+      "addend": 0,
+      "evidence": "Holds {2, 2} (SMR_SEQ_INIT); referenced by _cache_lookup_ext, _nchinit, _vntblinit, _vfs_mountroot, _mount_common, and apfs."
+    },
+    {
+      "original": "0xfffffe000afbd130",
+      "native_symbol": "_vnop_getnamedstream_desc",
+      "addend": 0,
+      "evidence": "vnodeop_desc with +8 pointer to 'vnop_getnamedstream'; referenced by _vnode_getnamedstream and apfs."
+    },
+    {
+      "original": "0xfffffe000afbd170",
+      "native_symbol": "_vnop_makenamedstream_desc",
+      "addend": 0,
+      "evidence": "vnodeop_desc with +8 pointer to 'vnop_makenamedstream'; referenced by apfs."
+    },
+    {
+      "original": "0xfffffe000afbd1b0",
+      "native_symbol": "_vnop_removenamedstream_desc",
+      "addend": 0,
+      "evidence": "vnodeop_desc with +8 pointer to 'vnop_removenamedstream'; referenced by _vnode_removenamedstream and apfs."
+    },
+    {
+      "original": "0xfffffe000afcb92c",
+      "native_symbol": "_gPESerialBaud",
+      "addend": 0,
+      "evidence": "32-bit global initialized to -1 (0xffffffff) in __DATA,__data; read by IOSerialFamily."
+    },
+    {
+      "original": "0xfffffe000afdb680",
+      "native_symbol": "_kext_assertions_enable",
+      "addend": 0,
+      "evidence": "32-bit flag at +0x34 after _debugger_current_op (matching 11417.140.69 RELEASE ref layout); checked by IOHIDFamily before autda checks."
+    },
+    {
+      "original": "0xfffffe000b0322c8",
+      "native_symbol": "_tk_rawcc",
+      "addend": 0,
+      "evidence": "Incremented by _ttyinput (+0x12c) when ICANON is clear (t_rawcc at +0x40); referenced by IOSerialFamily."
+    },
+    {
+      "original": "0xfffffe000b0322d0",
+      "native_symbol": "_tk_nin",
+      "addend": 0,
+      "evidence": "Incremented unconditionally by _ttyinput (+0x160); referenced by IOSerialFamily."
+    },
+    {
+      "original": "0xfffffe000b0344c0",
+      "native_symbol": "_gIONameMatchedKey",
+      "addend": 0,
+      "evidence": "Stored by IOService::initialize (+0x74) immediately after OSSymbol::withCStringNoCopy('IONameMatched')."
+    },
+    {
+      "original": "0xfffffe000b0344d8",
+      "native_symbol": "_gIOParentMatchKey",
+      "addend": 0,
+      "evidence": "Stored by IOService::initialize (+0xd8) immediately after OSSymbol::withCStringNoCopy('IOParentMatch')."
+    },
+    {
+      "original": "0xfffffe000b034538",
+      "native_symbol": "_gIOKitDebugKey",
+      "addend": 0,
+      "evidence": "Stored by IOService::initialize (+0x3b8) immediately after OSSymbol::withCStringNoCopy('IOKitDebug')."
+    },
+    {
+      "original": "0xfffffe000b034fd8",
+      "native_symbol": "_gIOInterruptControllersKey",
+      "addend": 0,
+      "evidence": "Stored by IOService::initialize (+0x318) immediately after OSSymbol::withCStringNoCopy('IOInterruptControllers')."
+    },
+    {
+      "original": "0xfffffe000b035940",
+      "native_symbol": "_gIOPublishNotification",
+      "addend": 0,
+      "evidence": "Stored by IOService::initialize (+0x544) immediately after OSSymbol::withCStringNoCopy('IOServicePublish')."
+    },
+    {
+      "original": "0xfffffe000b035948",
+      "native_symbol": "_gIOFirstPublishNotification",
+      "addend": 0,
+      "evidence": "Stored by IOService::initialize (+0x558) immediately after OSSymbol::withCStringNoCopy('IOServiceFirstPublish')."
+    },
+    {
+      "original": "0xfffffe000b035950",
+      "native_symbol": "_gIOFirstMatchNotification",
+      "addend": 0,
+      "evidence": "Stored by IOService::initialize (+0x580) immediately after OSSymbol::withCStringNoCopy('IOServiceFirstMatch')."
+    },
+    {
+      "original": "0xfffffe000b036450",
+      "native_symbol": "_gIOAllCPUInitializedKey",
+      "addend": 0,
+      "evidence": "Stored by IOService::initialize (+0x8a8) immediately after OSSymbol::withCStringNoCopy('IOAllCPUInitialized')."
+    },
+    {
+      "original": "0xfffffe000b036458",
+      "native_symbol": "_gIOInterruptSpecifiersKey",
+      "addend": 0,
+      "evidence": "Stored by IOService::initialize (+0x32c) immediately after OSSymbol::withCStringNoCopy('IOInterruptSpecifiers')."
+    },
+    {
+      "original": "0xfffffe000b036468",
+      "native_symbol": "_gIOPropertyMatchKey",
+      "addend": 0,
+      "evidence": "Stored by IOService::initialize (+0x88) immediately after OSSymbol::withCStringNoCopy('IOPropertyMatch')."
+    },
+    {
+      "original": "0xfffffe000b036720",
+      "native_symbol": "_gPEClockFrequencyInfo",
+      "addend": 0,
+      "evidence": "Referenced by _arm_init, _sysctl_tbfrequency, _pe_identify_machine, _PE_call_timebase_callback, and AppleARMPlatform."
+    }
+  ]
+}

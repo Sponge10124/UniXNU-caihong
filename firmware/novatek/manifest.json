@@ -1,0 +1,12 @@
+{
+  "group": "novatek",
+  "device": "OPD2404",
+  "files": [
+    {
+      "path": "novatek/caihong_nt36532_csot.bin",
+      "bytes": 249856,
+      "sha256": "d5fb133ca77ca43c4fea6e3a074174979f141e0f1466f3184373cc5784dcc1c5",
+      "description": "Novatek NT36532 CSOT touch firmware"
+    }
+  ]
+}

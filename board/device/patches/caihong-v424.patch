@@ -1,0 +1,216 @@
+--- a/build.py
++++ b/build.py
+@@ -196,6 +196,14 @@
+ move={str(fl):str(O/fl.name), '-Wl,-force_load,'+str(g):'-Wl,-force_load,'+str(O/g.name),
+        '-Wl,-force_load,'+str(u):'-Wl,-force_load,'+str(O/u.name),
+        str(D/'native/CaihongWlanDmaPrepare.o'):str(O/'CaihongWlanDmaPrepare.o')}
++gpu=T/'build/adreno740/libAdreno740.a'
++driver=T/'drivers/Adreno740'
++vm=O/'NativeAdrenoVm.cpp'
++with (S/'v424-vm.patch').open() as diff:
++ sp.run(['patch','-s','-F','0','-o',vm,driver/vm.name],stdin=diff,check=True)
++compile_usb(vm,vm.stem,['-I',driver,'-I',K,'-I',T/'kits/AdrenoPM4','-I',T/'kits/AdrenoFirmware','-DNATIVE_ADRENO_SQE_BYTES=0x30000'])
++copies(O/gpu.name,gpu,vm.with_suffix('.o'))
++move['-Wl,-force_load,'+str(gpu)]='-Wl,-force_load,'+str(O/gpu.name)
+ assert all(base.count(k)==1 for k in move),move
+ cal=stock.R/'calibration-qmi'
+ ath=cal/'libAth12kWifi-Caihong.arm64e.a'
+@@ -232,7 +240,7 @@
+ q=d(B/'fastboot-wlan-segmented-av-routes-attempt/hardware-outcome.json')
+ assert q['boot_uuid']=='B87FBB07-320D-4397-995B-905BFEAE24DB'
+ (O/'verification.json').write_text(json.dumps(dict(arm64e=sha(v),base=sha(bo/'kernel-native.macho'),
+- source=['CaihongThreads.o','CaihongCpu.o','CaihongPcieWlanLayout.o','CaihongPcie.o','WifiNet.late.o','PadWifiRuntime.o','WifiFirmware.o','BootLog.o','BootWatchdogPolicy.o','BootLogDefaults.o','NvtFirmware.o','nw_cfg80211_control.o','nw_mainline.o','ath12k_mac.o','ath12k_wmi.o','ath12k_reg.o','AdspProbe.o','CaihongWcnVrmCatalog.o','vfs_subr.o','kern_event.o','QcomDwc3.late.o','NativeUfs.late.o','CaihongWlanDmaPrepare.o','CaihongButtons.o','CaihongDisplayStubs.o','BootReset.o','SourceStorage.o'],risk_ack_required=True,device_tested=False,
++ source=['NativeAdrenoVm.o','CaihongThreads.o','CaihongCpu.o','CaihongPcieWlanLayout.o','CaihongPcie.o','WifiNet.late.o','PadWifiRuntime.o','WifiFirmware.o','BootLog.o','BootWatchdogPolicy.o','BootLogDefaults.o','NvtFirmware.o','nw_cfg80211_control.o','nw_mainline.o','ath12k_mac.o','ath12k_wmi.o','ath12k_reg.o','AdspProbe.o','CaihongWcnVrmCatalog.o','vfs_subr.o','kern_event.o','QcomDwc3.late.o','NativeUfs.late.o','CaihongWlanDmaPrepare.o','CaihongButtons.o','CaihongDisplayStubs.o','BootReset.o','SourceStorage.o'],risk_ack_required=True,device_tested=False,
+  pcie_bar_test=True,pcie_enumeration=True,no_bus_master=False,no_rf=False,hardware_gate_requires_wlan_enable_and_perst_both_output_low=True,
+  wlan_exact_sid=0x1401,bb_enable_trial=True,bb_voltage_trial=True,radio_enabled=True,no_unresolved=True),indent=2)+'\n')
+ print('PASS 0941 byte-exact control, DWC3 compiled unchanged runtime control, WLAN shadow context test followed by guarded ath12k handoff',sha(v))
+--- a/source/CaihongPcie.cpp
++++ b/source/CaihongPcie.cpp
+@@ -54,13 +54,14 @@
+        rd(tcsr_clkref) || rd(gccr(GCC_PCIE_0_BCR)) || rd(gccr(GCC_PCIE_0_PHY_BCR))) {
+         say("PCIe ownership refused\n");return false;
+     }
++    wait_ms(60);
+     pin_set(PIN_WLAN_EN,CFG_DRIVE_MA(16)|CFG_PULL_UP|CFG_OUTPUT,1);
+-    wait_ms(50);
++    wait_ms(80);
+     say("WLAN_EN=%x SW=%x WLAN_SW=%x\n",pins[1],pins[2049],pins[3073]);
+     bool ok=false;
+     if((pins[1]&3)==3 && (pins[3073]&1) && pcie_power_on() && gcc_show()){
+         if(pcie_link_up() && (rd(dbi+DBI_PORT_DEBUG1)&0x20000010)==16){
+-            unsigned id=rd(cfg.base),cmd=rd(cfg.base+4)&0xffff;
++            unsigned id=wlanEndpoint(cfg.base),cmd=id==0x110717cb ? rd(cfg.base+4)&0xffff : 0xffff;
+             say("endpoint id=%x command=%x\n",id,cmd);
+             ok=id==0x110717cb && !(cmd&7);
+             if(ok)say("MHI boot ready=%u\n",readBootState(cfg.base));
+--- a/source/WaffleLink.inc
++++ b/source/WaffleLink.inc
+@@ -265,7 +265,7 @@
+ 	}
+ 	announce("step 4: PERST# released, link training on");
+ 	pin_set(PIN_PERST, CFG_DRIVE_MA(2) | CFG_PULL_DOWN | CFG_OUTPUT, 1);
+-	wait_us(1000);
++	wait_ms(20);
+ 	wr(parf + PARF_LTSSM, rd(parf + PARF_LTSSM) | LTSSM_EN);
+ 	for (waited = 0; waited < 1000; waited += 10) {
+ 		if ((rd(dbi + DBI_PORT_DEBUG1) & (1u << 4 | 1u << 29)) == 1u << 4) {
+@@ -283,3 +283,13 @@
+ 	if (rd(atu + ATU_CTRL2) & ATU_ENABLE) return false;
+ 	return atu_region(0, ATU_TYPE_CFG0, CONF_PHYS, 0x100000, 1u << 24);    /* bus 1, device 0, function 0 */
+ }
++
++// WCN7850 can return PCIe Configuration Request Retry Status after warm reset.
++static uint32_t wlanEndpoint(vm_offset_t config) {
++    uint32_t id = rd(config);
++    for (unsigned i = 0; i < 40 && (id == UINT32_MAX || id == 0 || (id & 0xffff) == 1); ++i) {
++        wait_ms(5);
++        id = rd(config);
++    }
++    return id;
++}
+--- a/source/test-link.cpp
++++ b/source/test-link.cpp
+@@ -14,7 +14,8 @@
+     if(a==GCC_PCIE_0_AUX_RCG || a==GCC_PCIE_0_RCHNG_RCG)v&=~1u;
+     reg[a]=v;
+ }
+-static void wait_ms(unsigned){}
++static unsigned polls;
++static void wait_ms(unsigned ms){if(ms==5 && ++polls==3 && reg[0x60100000]==0xffff0001)reg[0x60100000]=0x110717cb;}
+ static void wait_us(unsigned){}
+ static bool wait_for(vm_offset_t a,uint32_t mask,uint32_t expected,unsigned,uint32_t *last){
+     if(last)*last=rd(a);
+@@ -23,6 +24,12 @@
+ #define announce(x) say("%s\n",x)
+ #include "WaffleLink.inc"
+ int main(){
++    reg[CONF_PHYS]=0xffff0001;
++    assert(wlanEndpoint(CONF_PHYS)==0x110717cb && polls==3);
++    polls=0;reg[CONF_PHYS]=UINT32_MAX;
++    assert(wlanEndpoint(CONF_PHYS)==UINT32_MAX && polls==40);
++    reg[CONF_PHYS]=0x123417cb;
++    assert(wlanEndpoint(CONF_PHYS)==0x123417cb && polls==40);
+     pin_page[0]=0xf110000;pin_page[1]=0xf15e000;pin_page[2]=0xf15f000;pin_page[3]=0xf160000;
+     assert(!pcie_power_on());
+     for(auto a:{GCC_PCIE_0_GDSCR,GCC_PCIE_0_PHY_GDSCR}){
+--- /dev/null
++++ b/source/v424-vm.patch
+@@ -0,0 +1,52 @@
++--- NativeAdrenoVm.cpp
+++++ NativeAdrenoVm.cpp
++@@ -112,14 +112,28 @@
++     native_adreno_global_fault[0]=native_adreno_global_fault[0]+1;native_adreno_global_fault[1]=word;
++     return ArmSmmu4KSuccess;
++ }
+++// CP_SMMU_TABLE_UPDATE briefly changes TCR during a per-process TTBR0 switch.
+++static ArmSmmu4KStatus observeStable(const ArmSmmu4KIo *io, const ArmSmmu4KStreamState *streams,
+++    const ArmSmmu4KContextConfig *context, ArmSmmu4KStreamResult *routes, bool owned)
+++{
+++    for (unsigned retry = 0; ; ++retry) {
+++        const auto status = owned ? ArmSmmu4KObserveOwnedStreams(io, streams, context, routes)
+++                                  : ArmSmmu4KObserveStreams(io, streams, context, routes);
+++        if (status != ArmSmmu4KStateMismatch || !context || !context->ttbr0_switched || retry == 64)
+++            return status;
+++        IODelay(3);
+++    }
+++}
++ ArmSmmu4KStatus NativeAdrenoVm::observe() const
++ {
++     ArmSmmu4KStreamResult routes;
++-    ArmSmmu4KStatus status=notOurFault(ArmSmmu4KObserveStreams(&io_,streams_,context_,&routes),routes.global_fault);if(status)return status;
+++    ArmSmmu4KStatus status=observeStable(&io_,streams_,context_,&routes,false);
+++    status=notOurFault(status,routes.global_fault);if(status)return status;
++     ArmSmmu4KLiveRegion lower=region(0),upper=region(1);ArmSmmu4KLiveResult audit;
++     status=ArmSmmu4KLiveAuditContext(context_,lower.arena?&lower:nullptr,upper.arena?&upper:nullptr,&audit);
++     if(status)return status;
++-    return notOurFault(ArmSmmu4KObserveStreams(&io_,streams_,context_,&routes),routes.global_fault);
+++    status=observeStable(&io_,streams_,context_,&routes,false);
+++    return notOurFault(status,routes.global_fault);
++ }
++ /* Global policy, the context image and the owned routes only. The scan of every other slot for a conflicting route read each
++  * SMR/S2CR of the SMMU twice per map and unmap (int-152: 0.75 ms a pass, 1.3 s of the 3.2 s of 807 maps); observe(), which
++@@ -127,7 +141,7 @@
++ ArmSmmu4KStatus NativeAdrenoVm::observeStreamsOnly() const
++ {
++     ArmSmmu4KStreamResult routes;
++-    return ArmSmmu4KObserveOwnedStreams(&io_,streams_,context_,&routes);
+++    return observeStable(&io_,streams_,context_,&routes,true);
++ }
++ /* Every 64th table operation scans the SMMU's routes for a conflict with the owned ones; the ones between read no SMMU register
++  * before the table transaction (int-159: a map read the owned routes before and after its transaction, 0.4 ms of its 1.7 ms). The
++@@ -138,7 +152,8 @@
++     if(++since_audit_>=64) {
++         since_audit_=0;
++         ArmSmmu4KStreamResult routes;
++-        return notOurFault(ArmSmmu4KObserveStreams(&io_,streams_,context_,&routes),routes.global_fault);
+++        auto status=observeStable(&io_,streams_,context_,&routes,false);
+++        return notOurFault(status,routes.global_fault);
++     }
++     return ArmSmmu4KSuccess;
++ }
+--- /dev/null
++++ b/test-v424.py
+@@ -0,0 +1,43 @@
++"""Check the patched VM observation loop without accessing GPU registers."""
++from pathlib import Path
++import subprocess
++
++vm = Path('native-check/NativeAdrenoVm.cpp').read_text()
++body = vm[vm.index('static ArmSmmu4KStatus observeStable'):vm.index('ArmSmmu4KStatus NativeAdrenoVm::observe()')]
++code = """
++#include <cassert>
++struct ArmSmmu4KIo {};
++struct ArmSmmu4KStreamState {};
++struct ArmSmmu4KContextConfig { bool ttbr0_switched; };
++struct ArmSmmu4KStreamResult {};
++enum ArmSmmu4KStatus { OK, ArmSmmu4KStateMismatch, IOError };
++unsigned calls, delays, failures;
++bool ownedOnly;
++ArmSmmu4KStatus failure;
++void IODelay(unsigned us) { assert(us == 3); ++delays; }
++auto ArmSmmu4KObserveStreams(...) { assert(!ownedOnly); return ++calls <= failures ? failure : OK; }
++auto ArmSmmu4KObserveOwnedStreams(...) { assert(ownedOnly); return ++calls <= failures ? failure : OK; }
++""" + body + """
++int main() {
++    ArmSmmu4KContextConfig c{true};
++    auto run = [&](unsigned n, ArmSmmu4KStatus err, unsigned retries, ArmSmmu4KStatus expected) {
++        failures=n; failure=err; calls=delays=0;
++        assert(observeStable(nullptr,nullptr,&c,nullptr,ownedOnly)==expected);
++        assert(delays==retries && calls==1+retries);
++    };
++    for (int i=0;i<2;++i) {
++        ownedOnly=i;
++        c.ttbr0_switched=true;
++        run(0,IOError,0,OK);
++        run(1,IOError,0,IOError);
++        run(64,ArmSmmu4KStateMismatch,64,OK);
++        run(65,ArmSmmu4KStateMismatch,64,ArmSmmu4KStateMismatch);
++        c.ttbr0_switched=false;
++        run(1,ArmSmmu4KStateMismatch,0,ArmSmmu4KStateMismatch);
++    }
++}
++"""
++exe = 'native-check/test-v424'
++subprocess.run(['/usr/bin/clang++','-std=c++17','-x','c++','-','-o',exe],input=code,text=True,check=True)
++subprocess.run([exe],check=True)
++print('PASS 10 VM observation cases')
+--- /dev/null
++++ b/test-vm.zsh
+@@ -0,0 +1,17 @@
++#!/bin/zsh
++set -eu
++d=$PWD/../../../../UniXNU/drivers/Adreno740
++k=$PWD/../../../../UniXNU/kits/ArmSmmu4K
++cd native-check
++mkdir -p host/{IOKit,kern,sys}
++for f in IOKit/{IOTypes,IOReturn,IOBufferMemoryDescriptor,IOLib} kern/task; do
++  echo '#include "XnuMemoryFixture.h"' > host/$f.h
++done
++flags=(-O2 -Wall -Wextra -Werror -fsanitize=address,undefined)
++for name in ArmSmmu4K{Context,Program,Live,Streams}; do
++  xcrun clang -std=c11 $flags -c "$k/$name.c" -o host/$name.o
++done
++xcrun clang++ -std=c++23 $flags -Ihost -I$d/tests -I$d -I$k \
++  $d/NativeAdrenoMemory.cpp $d/tests/HostKernelHooks.cpp $d/NativeAdrenoSmmuMemory.cpp \
++  NativeAdrenoVm.cpp $d/tests/test_vm.cpp host/*.o -o host/test-vm
++host/test-vm

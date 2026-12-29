@@ -1,0 +1,62 @@
+--- a/PadIrisVideoProbe.cpp
++++ b/PadIrisVideoProbe.cpp
+@@ -221,8 +221,11 @@
+                 progress(26);
+             }
+         }
+-        const size_t i = self->lowerBound(at);
+-        memmove(self->pages + i + 1, self->pages + i, sizeof(Page) * (self->count - i));
++        // The three slices of the wired page are already sorted. Avoid a
++        // zero-length move to the one-past-end address on the last append.
++        const size_t i = initial ? self->count : self->lowerBound(at);
++        if (i < self->count)
++            memmove(self->pages + i + 1, self->pages + i, sizeof(Page) * (self->count - i));
+         self->pages[i] = {at, static_cast<volatile uint64_t *>(virt), page};
+         ++self->count;
+         *physical = at;
+@@ -799,6 +802,8 @@
+     thread_terminate(current_thread());
+ }
+ }  // namespace
++
++extern "C" void opd_iris_root_progress(unsigned step) { progress(step); }
+ 
+ bool QcomIrisDeviceReady(void) { return __atomic_load_n(&v.ready, __ATOMIC_ACQUIRE); }
+ IOLock *QcomIrisDeviceLock(void) { return v.lock; }
+--- a/src/IrisMmu.c
++++ b/src/IrisMmu.c
+@@ -3,8 +3,11 @@
+ #include <string.h>
+ #ifdef KERNEL
+ #include <sys/errno.h>
++extern void opd_iris_root_progress(unsigned step);
++#define ROOT_PROGRESS(n) opd_iris_root_progress(n)
+ #else
+ #include <errno.h>
++#define ROOT_PROGRESS(n) ((void)0)
+ #endif
+ 
+ static const ArmSmmu4KRange attributes = {0, 0, 0, ArmSmmu4KRead | ArmSmmu4KWrite, 1, 3};
+@@ -55,16 +58,22 @@
+     uint64_t root = 0;
+     volatile uint64_t *mapping = NULL;
+     if (pages->allocate(pages->cookie, &root, &mapping)) return -ENOMEM;
++    ROOT_PROGRESS(261);
+     m->arena = (ArmSmmu4KLiveArena){{32, output_bits, root, 0xffb00000ULL / 4096}, 0, 0xffb00000ULL, 0, pages, NULL, 0};
++    ROOT_PROGRESS(262);
+     ArmSmmu4KStatus s = ArmSmmu4KLivePrepare(&m->arena, &m->state);
++    ROOT_PROGRESS(263);
+     ArmSmmu4KLiveResult audit;
+     if (s == ArmSmmu4KSuccess) s = ArmSmmu4KLiveAudit(&m->arena, &m->state, NULL, 0, &audit);
++    ROOT_PROGRESS(264);
+     if (s == ArmSmmu4KSuccess && visibility->publish_table_page(visibility->cookie, mapping, 4096)) s = ArmSmmu4KIoError;
++    ROOT_PROGRESS(265);
+     m->last_status = s;
+     if (s != ArmSmmu4KSuccess) {m->poisoned = true; return status_errno(s);}
+     /* Table walks are not cache coherent on this SMMU (the board's other apps SMMU domains walk outer non-cacheable). */
+     m->context = (ArmSmmu4KContextConfig){.lower = &m->arena.config, .lower_tables = &m->state.tables, .asid = 0,
+                                           .coherent_walk = 0, .stall_on_fault = 0, .continue_after_fault = 1};
++    ROOT_PROGRESS(266);
+     qcom_iris_iova_init(&m->iova, QCOM_IRIS_IOVA_BASE, QCOM_IRIS_IOVA_END);
+     return 0;
+ }

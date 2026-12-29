@@ -1,0 +1,23 @@
+--- a/src/freedreno/vulkan/tu_knl_darwin.cc
++++ b/src/freedreno/vulkan/tu_knl_darwin.cc
+@@ -3499,6 +3499,20 @@
+    instance->knl = &darwin_knl_funcs;
+ 
+    result = tu_physical_device_init(device, instance);
++   if (result == VK_SUCCESS) {
++      /* The Darwin backend reads the resident GMU clock through ABI v2.
++       * The generic chip table only describes persistence across Linux suspend. */
++      NativeAdrenoAbiTimestamp first = {}, second = {};
++      const kern_return_t first_status = dw_call(NativeAdrenoMethodGetTimestamp,
++         NULL, 0, &first, sizeof(first));
++      const kern_return_t second_status = dw_call(NativeAdrenoMethodGetTimestamp,
++         NULL, 0, &second, sizeof(second));
++      const bool available = first_status == KERN_SUCCESS && second_status == KERN_SUCCESS &&
++         first.ticks != 0 && second.ticks >= first.ticks;
++      device->has_gpu_timestamp = available;
++      device->vk.supported_extensions.KHR_calibrated_timestamps = available;
++      device->vk.supported_extensions.EXT_calibrated_timestamps = available;
++   }
+    /* The enumeration probe only needed the facts; the device takes the slot again in device_init. */
+    dw_close_unused_connection();
+    if (result != VK_SUCCESS) {

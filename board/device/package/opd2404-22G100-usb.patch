@@ -1,0 +1,45 @@
+--- a/QcomDwc3.cpp
++++ b/QcomDwc3.cpp
+@@ -269,11 +269,14 @@
+     return spmiWait(ch);
+ }
+ 
++#include "OpdUsbRepeater.h"
++
+ bool repeater(bool init, bool host) {
+     Region core = {}, cnfg = {}, obs = {}, chn = {};
+     if (!mapRegion(core, 0xc400000, 0x3000) || !mapRegion(cnfg, 0xc42d000, 0x2000)) {
+         if (core.map) core.map->release();
+         if (cnfg.map) cnfg.map->release();
++        if (init) IOLog("cai-usb-phy: map=0 apid=-1 ok=0\n");
+         return false;
+     }
+     Spmi s = {core.va, cnfg.va, nullptr, nullptr, -1};
+@@ -287,6 +290,7 @@
+     bool ok = s.apid >= 0 &&
+               mapRegion(obs, 0xc440000, 0x20ULL * static_cast<uint32_t>(s.apid + 1)) &&
+               mapRegion(chn, 0xc500000, 0x1000ULL * static_cast<uint32_t>(s.apid + 1));
++    if (!ok && init) IOLog("cai-usb-phy: map=1 apid=%d ok=0\n", s.apid);
+     if (ok) {
+         s.obs = obs.va;
+         s.chn = chn.va;
+@@ -302,11 +306,14 @@
+         const uint8_t force = host ? static_cast<uint8_t>(1u << 6) : 0u; // F_CLK_19P2M_EN / V_CLK_19P2M_EN
+         ok = ok && spmiWrite(s, kPadRepeaterForceEn5, force) && spmiWrite(s, kPadRepeaterForceVal5, force);
+         if (init) {
+-            IODelay(50);
+-            uint8_t status = 0;
+-            ok = ok && spmiRead(s, kPadRepeaterStatus, &status);
+-            native_usb_stats[8] = static_cast<uint32_t>(status) | (static_cast<uint32_t>(s.apid) << 16);
+-            ok = ok && ((status & kPadRepeaterOk) != 0);
++            const bool tuned = ok;
++            OpdRepeaterStatus status;
++            ok = tuned && status.ready(kPadRepeaterOk,
++                [&](uint8_t *v) { return spmiRead(s, kPadRepeaterStatus, v); },
++                [](unsigned i) { if (i < 4) IODelay(50); else IOSleep(1); });
++            native_usb_stats[8] = static_cast<uint32_t>(status.value) | (static_cast<uint32_t>(s.apid) << 16);
++            IOLog("cai-usb-phy: map=2 apid=%d tuned=%u reads=%u errors=%u status=%u ok=%u\n",
++                  s.apid, unsigned(tuned), status.reads, status.errors, unsigned(status.value), unsigned(ok));
+         }
+     }
+     Region *regions[] = {&core, &cnfg, &obs, &chn};

@@ -1,0 +1,121 @@
+--- a/PadIrisVideoProbe.cpp
++++ b/PadIrisVideoProbe.cpp
+@@ -247,12 +247,31 @@
+     }
+ };
+ 
+-int publishTable(void *, volatile uint64_t *page, size_t bytes) { cleanToPoc(page, bytes); return 0; }
++// The table provider and publication callback share one owner. Publication
++// is always a whole 4 KiB translation table, including for the initial root.
++#define OPD_IRIS_OWNED_VISIBILITY 1
++int publishTable(void *cookie, volatile uint64_t *page, size_t bytes)
++{
++    auto *tables = static_cast<TablePages *>(cookie);
++    if (!tables || !page || !tables->count || bytes != 4096 ||
++        (reinterpret_cast<uintptr_t>(page) & 4095)) return 1;
++    const bool rootOnly = tables->count == 1;
++    if (rootOnly && tables->pages[0].mapping != page) return 1;
++    if (rootOnly) progress(2641);
++    cleanToPoc(page, bytes);
++    if (rootOnly) progress(2642);
++    return 0;
++}
+ 
+ struct Video {
+     Window vpu, gcc, videocc, smmu, rsc;
+     IOLock *lock;
+     struct qcom_iris_core core;
++    struct qcom_iris_core_ops ops;
++    struct qcom_iris_mmu_memory memory;
++    ArmSmmu4KLiveVisibility visibility;
++    struct sm8550_apps_smmu_io smmuIo;
++    ArmSmmu4KIo tableIo;
+     struct qcom_iris_vpu_io vpuIo;
+     struct pad_iris_clock_io ccIo;
+     struct pad_iris_clock_state cc;
+@@ -570,12 +589,6 @@
+     }
+ }
+ 
+-const struct qcom_iris_core_ops kOps = {
+-    nullptr, powerOnController, powerOnHardware, setHwmode, powerOffHardware, powerOffController,
+-    loadFirmware, unloadFirmware, setRemoteState, enableIrq, disableIrq, waitInit, signalInit,
+-    scheduleRecovery, scheduleSuspend, nowOp, logText
+-};
+-
+ void note()
+ {
+     opd2404_video_stats[5] = (int32_t)v.core.state;
+@@ -671,6 +684,21 @@
+     return rc;
+ }
+ 
++// Bind the typed callbacks to the live device as we do for the table
++// provider. The core keeps its ops pointer even after startPlatform returns.
++void bindVideoOps(Video &state)
++{
++    state.memory = {&state, hostAllocate, hostRelease};
++    state.visibility = {&state.tables, publishTable};
++    state.smmuIo = {&state, smmuRead, smmuWrite};
++    state.tableIo = {&state, (size_t)SM8550_APPS_SMMU_SIZE, kitRead32, kitRead64, kitWrite32, kitWrite64, kitBarrier};
++    state.ops = {
++        &state, powerOnController, powerOnHardware, setHwmode, powerOffHardware, powerOffController,
++        loadFirmware, unloadFirmware, setRemoteState, enableIrq, disableIrq, waitInit, signalInit,
++        scheduleRecovery, scheduleSuspend, nowOp, logText
++    };
++}
++
+ bool startPlatform()
+ {
+     if (!mapWindow(v.vpu, kVpu, kVpuSize) || !mapWindow(v.gcc, PAD_IRIS_GCC_BASE, PAD_IRIS_GCC_SIZE) ||
+@@ -697,9 +725,8 @@
+     progress(21);
+     v.tables.limit = UINT64_C(1) << output;
+     v.tables.provider = {&v.tables, TablePages::allocate, TablePages::find, TablePages::overlaps};
+-    const struct qcom_iris_mmu_memory alloc = {nullptr, hostAllocate, hostRelease};
+-    const ArmSmmu4KLiveVisibility visibility = {nullptr, publishTable};
+-    int rc = qcom_iris_mmu_prepare(&v.mmu, &alloc, &v.tables.provider, &visibility, output);
++    bindVideoOps(v);
++    int rc = qcom_iris_mmu_prepare(&v.mmu, &v.memory, &v.tables.provider, &v.visibility, output);
+     if (!rc) {
+         progress(27);
+         rc = qcom_iris_mmu_reserve_boot(&v.mmu);
+@@ -714,26 +741,24 @@
+         PadPlatformGuard guard(PadPlatformResource::AppsSmmu);
+         if (!guard) { fail(StDomain, -EBUSY); return false; }
+         progress(4);
+-        const struct sm8550_apps_smmu_io io = {nullptr, smmuRead, smmuWrite};
+-        rc = sm8550_apps_smmu_pick(&io, kSids, 2, &v.domain);
++        rc = sm8550_apps_smmu_pick(&v.smmuIo, kSids, 2, &v.domain);
+         if (!rc && ((v.domain.id2 >> 4) & 15) != code) rc = -EIO;
+         if (rc) { fail(StDomain, rc); return false; }
+         progress(5);
+-        const ArmSmmu4KIo kit = {nullptr, (size_t)SM8550_APPS_SMMU_SIZE, kitRead32, kitRead64, kitWrite32, kitWrite64, kitBarrier};
+         constexpr unsigned interrupts[] = PAD_IRIS_CB_INTIDS;
+         if (!rc && armcpu_spi_attach && v.domain.bank < sizeof(interrupts) / sizeof(*interrupts)) {
+             v.faultIntid = interrupts[v.domain.bank];
+             (void)armcpu_spi_attach(v.faultIntid, false, smmuFaultIrq, nullptr, nullptr, nullptr);
+         }
+         progress(6);
+-        if (!rc) rc = qcom_iris_mmu_program(&v.mmu, &kit, v.domain.bank, v.domain.asid, kPollBudget);
++        if (!rc) rc = qcom_iris_mmu_program(&v.mmu, &v.tableIo, v.domain.bank, v.domain.asid, kPollBudget);
+         progress(7);
+         // Map the 3 SM8650 VPU3.3 fixed device pages (Timer, Fence, AON) above QCOM_IRIS_IOVA_END.
+         for (unsigned i = 0; !rc && i < 3; ++i)
+             rc = qcom_iris_mmu_map_fixed(&v.mmu, kDevicePages[i].iova, kDevicePages[i].physical, 4096, 0, 2);
+         if (!rc && v.tables.boot.count) rc = -EIO;
+         progress(8);
+-        if (!rc) rc = sm8550_apps_smmu_route(&io, &v.domain);
++        if (!rc) rc = sm8550_apps_smmu_route(&v.smmuIo, &v.domain);
+         opd2404_video_stats[2] = (int32_t)(v.domain.bank | (v.domain.asid << 8) | (output << 24));
+         opd2404_video_stats[15] = (int32_t)v.mmu.last_status;
+         if (rc) { fail(StDomain, rc); return false; }
+@@ -760,7 +785,7 @@
+     }
+     uint8_t *base = static_cast<uint8_t *>(v.uc.cpu);
+     const struct qcom_iris_queues queues = {base, v.uc.iova};
+-    qcom_iris_core_setup(&v.core, &kOps, &v.vpuIo, &queues,
++    qcom_iris_core_setup(&v.core, &v.ops, &v.vpuIo, &queues,
+                          reinterpret_cast<volatile uint32_t *>(base + PadIrisSfrOffset),
+                          v.uc.iova + (uint32_t)PadIrisSfrOffset, 4);
+     {

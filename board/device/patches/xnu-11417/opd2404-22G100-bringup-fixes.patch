@@ -1,0 +1,424 @@
+diff --git a/bsd/kern/bsd_init.c b/bsd/kern/bsd_init.c
+index da8284f..ecd6f83 100644
+--- a/bsd/kern/bsd_init.c
++++ b/bsd/kern/bsd_init.c
+@@ -798,9 +798,11 @@ bsd_init(void)
+ 	if (&boot_log_checkpoint) boot_log_checkpoint("bsd-apfs-ready");
+ 	{
+ 		/* With log=1, let the UFS log writer start first, so a failure in the display path below is logged. */
++		extern void boot_log_tick(unsigned) __attribute__((weak_import));
+ 		extern volatile uint32_t boot_log_rounds __attribute__((weak_import));
+ 		int log = 0;
+ 		if (&boot_log_rounds && PE_parse_boot_argn("log", &log, sizeof(log)) && log == 1) {
++			if (&boot_log_tick) boot_log_tick(0);
+ 			for (int waited = 0; waited < 300 && !boot_log_rounds; waited++) {
+ 				IOSleep(100);
+ 			}
+diff --git a/bsd/kern/hvg_sysctl.c b/bsd/kern/hvg_sysctl.c
+index fb0b67c..bea2df3 100644
+--- a/bsd/kern/hvg_sysctl.c
++++ b/bsd/kern/hvg_sysctl.c
+@@ -30,6 +30,10 @@
+ #include <libkern/libkern.h>
+ #include <kern/hvg_hypercall.h>
+ #include <stdbool.h>
++#include <string.h>
++#include <sys/proc.h>
++#include <pexpert/pexpert.h>
++#include <stdbool.h>
+ 
+ /* Translate hypercall error code to syscall error code */
+ static int
+@@ -132,6 +136,60 @@ sysctl_get_bootsessionuuid(__unused struct sysctl_oid *oidp,
+ 	return SYSCTL_OUT(req, &uuid, sizeof(uuid));
+ }
+ 
++static bool
++cai_vmm_list_matches(const char *list, const char *name)
++{
++	if (list == NULL || name == NULL || name[0] == '\0') {
++		return false;
++	}
++	size_t nlen = strlen(name);
++	const char *p = list;
++	while (*p != '\0') {
++		while (*p == ',') {
++			p++;
++		}
++		if (*p == '\0') {
++			break;
++		}
++		const char *e = p;
++		while (*e != '\0' && *e != ',') {
++			e++;
++		}
++		size_t tlen = (size_t)(e - p);
++		if ((tlen == 1 && p[0] == '*') ||
++		    (tlen == nlen && strncmp(p, name, nlen) == 0)) {
++			return true;
++		}
++		p = e;
++	}
++	return false;
++}
++
++static __attribute__((noinline)) int
++cai_vmm_filter(proc_t p, int vmm_present)
++{
++	if (vmm_present == 0 || p == NULL) {
++		return vmm_present;
++	}
++	const char *name = proc_best_name(p);
++	if (name == NULL || name[0] == '\0') {
++		return vmm_present;
++	}
++	char list[256];
++	list[0] = '\0';
++	if (!PE_parse_boot_arg_str("vmm-hide", list, (int)sizeof(list))) {
++		return vmm_present;
++	}
++	if (cai_vmm_list_matches(list, name)) {
++		static uint32_t cai_vmm_hide_hits = 0;
++		if (__atomic_fetch_add(&cai_vmm_hide_hits, 1u, __ATOMIC_RELAXED) < 16u) {
++			printf("cai-vmm: hide %s\n", name);
++		}
++		return 0;
++	}
++	return vmm_present;
++}
++
+ static int
+ sysctl_vmm_present(__unused struct sysctl_oid *oidp,
+     __unused void *arg1, __unused int arg2, struct sysctl_req *req)
+@@ -147,6 +205,9 @@ sysctl_vmm_present(__unused struct sysctl_oid *oidp,
+ #endif
+ 
+ 	vmm_present = !!vmm_present;
++	if (vmm_present != 0 && req != NULL) {
++		vmm_present = cai_vmm_filter(req->p, vmm_present);
++	}
+ 	return SYSCTL_OUT(req, &vmm_present, sizeof(vmm_present));
+ }
+ 
+diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
+index 215ea51..253ea34 100644
+--- a/bsd/kern/kern_exec.c
++++ b/bsd/kern/kern_exec.c
+@@ -7803,6 +7803,103 @@ done:
+ 		kfree_data(path, 256);
+ 	}
+ }
++static int
++native_shader_cache_mkdir(proc_t p, user_addr_t scratch, const char *path,
++    size_t path_size, bool set_mobile_owner)
++{
++	vfs_context_t ctx = vfs_context_kernel();
++	vnode_t vp = NULLVP;
++	bool created = false;
++	int error = vnode_lookup(path, VNODE_LOOKUP_NOFOLLOW_ANY, &vp, ctx);
++	if (error == ENOENT) {
++		struct mkdir_args create = {.path = scratch, .mode = 0755};
++		int32_t result = 0;
++		error = copyout(path, create.path, path_size);
++		if (error) {
++			return error;
++		}
++		error = mkdir(p, &create, &result);
++		created = (error == 0);
++		if (created || error == EEXIST) {
++			error = vnode_lookup(path, VNODE_LOOKUP_NOFOLLOW_ANY, &vp, ctx);
++		}
++	}
++	if (error) {
++		return error;
++	}
++	if (vnode_vtype(vp) != VDIR) {
++		error = ENOTDIR;
++	} else if (created || set_mobile_owner) {
++		struct vnode_attr va;
++		VATTR_INIT(&va);
++		VATTR_SET(&va, va_mode, 0755);
++		if (set_mobile_owner) {
++			VATTR_SET(&va, va_uid, 501);
++			VATTR_SET(&va, va_gid, 0);
++		}
++		error = vnode_setattr(vp, &va, ctx);
++	}
++	vnode_put(vp);
++	return error;
++}
++
++static void
++native_owner_ios_gpu_shader_cache(proc_t p, user_addr_t scratch)
++{
++	static const char mobile[] = "/private/var/mobile";
++	static const char library[] = "/private/var/mobile/Library";
++	static const char caches[] = "/private/var/mobile/Library/Caches";
++	static const char backboardd[] = "/private/var/mobile/Library/Caches/com.apple.backboardd";
++	static const char cache[] = "/private/var/mobile/Library/Caches/com.apple.backboardd/NativeAdrenoMetal.cache";
++	static const char airv3[] = "/private/var/mobile/Library/Caches/com.apple.backboardd/NativeAdrenoMetal.cache/air-v3";
++	static const char addon_point[] = "/private/var/ngpu/addons/NativeAdrenoMetal.cache";
++	static const char point[] = "/System/Library/Extensions/NativeAdrenoMetal.cache";
++	static const struct {
++		const char *path;
++		size_t size;
++		bool set_owner;
++	} dirs[] = {
++		{mobile, sizeof(mobile), false},
++		{library, sizeof(library), false},
++		{caches, sizeof(caches), false},
++		{backboardd, sizeof(backboardd), false},
++		{cache, sizeof(cache), true},
++		{airv3, sizeof(airv3), true},
++		{addon_point, sizeof(addon_point), false},
++	};
++	int error = 0;
++	int step = 0;
++	for (size_t i = 0; i < sizeof(dirs) / sizeof(dirs[0]) && !error; ++i) {
++		step = (int)i + 1;
++		error = native_shader_cache_mkdir(p, scratch + 0xc00, dirs[i].path, dirs[i].size, dirs[i].set_owner);
++	}
++	if (!error) {
++		step = 8;
++		vnode_t vp = NULLVP;
++		error = vnode_lookup(point, VNODE_LOOKUP_NOFOLLOW, &vp, vfs_context_kernel());
++		if (!error) {
++			if (vnode_vtype(vp) != VDIR) {
++				error = ENOTDIR;
++			}
++			vnode_put(vp);
++		}
++	}
++	if (!error) {
++		step = 9;
++		struct mount_args request = {.type = scratch + 0xc00, .path = scratch + 0xc20,
++		    .flags = MNT_RDONLY, .data = scratch + 0xd00};
++		int32_t result = 0;
++		if (!(error = copyout("bindfs", request.type, 7)) &&
++		    !(error = copyout(point, request.path, sizeof(point))) &&
++		    !(error = copyout(cache, request.data, sizeof(cache)))) {
++			native_bindfs_boot_mount = 1;
++			error = mount(p, &request, &result);
++			native_bindfs_boot_mount = 0;
++		}
++	}
++	printf("[shader-cache] bindfs step=%d err=%d\n", step, error);
++}
++
+ static void
+ native_gpu_addon_prepare(proc_t p, user_addr_t scratch)
+ {
+@@ -7814,9 +7911,10 @@ native_gpu_addon_prepare(proc_t p, user_addr_t scratch)
+ 	static const char extensions_source[] = "/private/var/ngpu/addons", extensions_point[] = "/System/Library/Extensions";
+ 	static const char daemons_source[] = "/private/var/ngpu/daemons", daemons_point[] = "/System/Library/LaunchDaemons";
+ 	native_gpu_addon_mount(p, scratch, 0x400, extensions_source, sizeof(extensions_source), extensions_point,
+-	    sizeof(extensions_point), "/System/Library/Extensions/AGXMetalG17G.bundle",
++	    sizeof(extensions_point), "/System/Library/Extensions/AGXMetalG16G_A0.bundle/Info.plist",
+ 	    "/System/Library/Extensions/NativeAdrenoMetal.bundle/Info.plist", &native_gpu_addon_stage,
+ 	    &native_gpu_addon_status);
++	native_owner_ios_gpu_shader_cache(p, scratch);
+ 	native_gpu_addon_mount(p, scratch, 0x600, daemons_source, sizeof(daemons_source), daemons_point, sizeof(daemons_point),
+ 	    "/System/Library/LaunchDaemons/com.apple.backboardd.plist",
+ 	    "/System/Library/LaunchDaemons/org.blu-sharky.adrenoprobed.plist", &native_gpu_addon2_stage, &native_gpu_addon2_status);
+diff --git a/bsd/kern/kern_exit.c b/bsd/kern/kern_exit.c
+index 1ebc722..44322f2 100644
+--- a/bsd/kern/kern_exit.c
++++ b/bsd/kern/kern_exit.c
+@@ -2106,6 +2106,21 @@ skipcheck:
+ 		    code, subcode, buffer, num_knotes, NULL, etype);
+ 		kfree_data(buffer, buf_size);
+ 	}
++	{
++		extern void boot_log_process_exit(int pid, const char *name, int status, unsigned space,
++		    uint64_t code, const char *description, unsigned csflags) __attribute__((weak_import));
++		if (&boot_log_process_exit) {
++			os_reason_t r = p->p_exit_reason;
++			boot_log_process_exit(proc_getpid(p), p->p_comm, p->p_xstat,
++			    r != OS_REASON_NULL ? r->osr_namespace : 0,
++			    r != OS_REASON_NULL ? r->osr_code : 0,
++			    NULL, (unsigned int)proc_getcsflags(p));
++		}
++		if (p == current_proc() && !strcmp(p->p_comm, "SpringBoard")) {
++			extern void sheng_dump_user_backtrace(const char *tag);
++			sheng_dump_user_backtrace("SB-EXIT");
++		}
++	}
+ 	/*
+ 	 * Remove proc from allproc queue and from pidhash chain.
+ 	 * Need to do this before we do anything that can block.
+diff --git a/bsd/vfs/vfs_attrlist.c b/bsd/vfs/vfs_attrlist.c
+index f9d2dcf..2aef695 100644
+--- a/bsd/vfs/vfs_attrlist.c
++++ b/bsd/vfs/vfs_attrlist.c
+@@ -1306,12 +1306,21 @@ getvolattrlist(vfs_context_t ctx, vnode_t vp, struct attrlist *alp,
+ 		attrlist_pack_string(&ab, cnp, cnl);
+ 		ab.actual.commonattr |= ATTR_CMN_NAME;
+ 	}
++	mount_t cai_eff_mnt = mnt;
++#if !XNU_TARGET_OS_OSX
++	/* v518: Match stock vfs_get_statfs64() upper MNT_UNION -> lower MNT_ROOTFS f_fsid. */
++	if (mnt != NULL && (mnt->mnt_flag & MNT_UNION) &&
++	    mnt->mnt_vnodecovered != NULLVP && (mnt->mnt_vnodecovered->v_flag & VROOT) &&
++	    (mnt->mnt_vnodecovered->v_mount->mnt_flag & MNT_ROOTFS)) {
++		cai_eff_mnt = mnt->mnt_vnodecovered->v_mount;
++	}
++#endif
+ 	if (alp->commonattr & ATTR_CMN_DEVID) {
+-		ATTR_PACK4(ab, mnt->mnt_vfsstat.f_fsid.val[0]);
++		ATTR_PACK4(ab, cai_eff_mnt->mnt_vfsstat.f_fsid.val[0]);
+ 		ab.actual.commonattr |= ATTR_CMN_DEVID;
+ 	}
+ 	if (alp->commonattr & ATTR_CMN_FSID) {
+-		ATTR_PACK8(ab, mnt->mnt_vfsstat.f_fsid);
++		ATTR_PACK8(ab, cai_eff_mnt->mnt_vfsstat.f_fsid);
+ 		ab.actual.commonattr |= ATTR_CMN_FSID;
+ 	}
+ 	if (alp->commonattr & ATTR_CMN_OBJTYPE) {
+@@ -1723,8 +1732,24 @@ attr_pack_common(vfs_context_t ctx, mount_t mp, vnode_t vp, struct attrlist *alp
+ 		attrlist_pack_string(abp, cnp, cnl);
+ 		abp->actual.commonattr |= ATTR_CMN_NAME;
+ 	}
++	mount_t cai_union_mp = NULL;
++#if !XNU_TARGET_OS_OSX
++	/* v518: Only remap VROOT ("/") on upper MNT_UNION over MNT_ROOTFS -> lower MNT_ROOTFS
++	 * so getattrlist("/") matches getmntinfo_r_np() without breaking openbyid_np on rootfs/cryptex files. */
++	if (vp != NULLVP && (vp->v_flag & VROOT)) {
++		mount_t _chk = mp ? mp : vp->v_mount;
++		if (_chk != NULL && (_chk->mnt_flag & MNT_UNION) &&
++		    _chk->mnt_vnodecovered != NULLVP && (_chk->mnt_vnodecovered->v_flag & VROOT) &&
++		    (_chk->mnt_vnodecovered->v_mount->mnt_flag & MNT_ROOTFS)) {
++			cai_union_mp = _chk->mnt_vnodecovered->v_mount;
++		}
++	}
++#endif
+ 	if (alp->commonattr & ATTR_CMN_DEVID) {
+-		if (mp) { /* caller needs real devid */
++		if (cai_union_mp) {
++			ATTR_PACK4((*abp), cai_union_mp->mnt_vfsstat.f_fsid.val[0]);
++			abp->actual.commonattr |= ATTR_CMN_DEVID;
++		} else if (mp) { /* caller needs real devid */
+ 			ATTR_PACK4((*abp),
+ 			    mp->mnt_vfsstat.f_fsid.val[0]);
+ 			abp->actual.commonattr |= ATTR_CMN_DEVID;
+@@ -1743,7 +1768,10 @@ attr_pack_common(vfs_context_t ctx, mount_t mp, vnode_t vp, struct attrlist *alp
+ 		}
+ 	}
+ 	if (alp->commonattr & ATTR_CMN_FSID) {
+-		if (mp) { /* caller needs real fsid */
++		if (cai_union_mp) {
++			ATTR_PACK8((*abp), cai_union_mp->mnt_vfsstat.f_fsid);
++			abp->actual.commonattr |= ATTR_CMN_FSID;
++		} else if (mp) { /* caller needs real fsid */
+ 			ATTR_PACK8((*abp),
+ 			    mp->mnt_vfsstat.f_fsid);
+ 			abp->actual.commonattr |= ATTR_CMN_FSID;
+diff --git a/iokit/Kernel/IOUserClient.cpp b/iokit/Kernel/IOUserClient.cpp
+index 99cb4c4..c62db65 100644
+--- a/iokit/Kernel/IOUserClient.cpp
++++ b/iokit/Kernel/IOUserClient.cpp
+@@ -6973,7 +6973,7 @@ native_mobile_graphics_client_probe(void)
+ 		/* An IOUserClient2022 (iPadOS 27) takes only the opaque-argument externalMethod: skip the old-form selector check. */
+ 		if (native_mobile_graphics_client_init && !OSDynamicCast(IOUserClient2022, client)) {
+ 			IOExternalMethodArguments arguments = {};
+-			const uint32_t selectors[] = {90, 0x80000000U, ~0U};
++			const uint32_t selectors[] = {256, 0x80000000U, ~0U};
+ 			for (unsigned i = 0; i < 3; i++) {
+ 				arguments.selector = selectors[i];
+ 				native_mobile_graphics_client_results[i] = client->externalMethod(selectors[i], &arguments, NULL, NULL, NULL);
+diff --git a/osfmk/arm64/locore.s b/osfmk/arm64/locore.s
+index bab8dd7..f762632 100644
+--- a/osfmk/arm64/locore.s
++++ b/osfmk/arm64/locore.s
+@@ -1633,6 +1633,27 @@ Lskip_restore_neon_saved_state:
+ #endif  /* defined(ERET_IS_NOT_CONTEXT_SYNCHRONIZING) && !__ARM_KERNEL_PROTECT__ */
+ 	strb	wzr, [x1, CPU_SYNC_ON_CSWITCH]
+ 
++#if HAS_NATIVE_PAC
++	/*
++	 * An arm64 (non-arm64e) thread returns to EL0 with all PAC keys off: it
++	 * signs nothing, and arm64e libraries authenticate its return addresses
++	 * with IB (libunwind). Nothing from here to the eret signs or authenticates
++	 * a pointer, and the EL0 vectors turn the keys back on.
++	 */
++	mrs		x2, SPSR_EL1
++	tst		w2, PSR64_MODE_EL_MASK
++	b.ne	Lskip_user_jop_keys_off				// Returning to EL1
++	mrs		x2, TPIDR_EL1
++	ldr		w2, [x2, TH_ARM_MACHINE_FLAGS]
++	tbz		w2, #ARM_MACHINE_THREAD_DISABLE_USER_JOP_SHIFT, Lskip_user_jop_keys_off
++	mrs		x2, SCTLR_EL1
++	MOV64	x3, SCTLR_PAC_KEYS_ENABLED
++	bic		x2, x2, x3
++	msr		SCTLR_EL1, x2
++	isb		sy
++Lskip_user_jop_keys_off:
++#endif /* HAS_NATIVE_PAC */
++
+ 	/* Restore arm_saved_state64 */
+ 
+ 	// Skip x0, x1 - we're using them
+@@ -1847,29 +1868,6 @@ LEXT(ppl_trampoline_start)
+ 	cmp		w9, #PPL_STATE_DISPATCH
+ 	b.eq		Lppl_fail_dispatch_ppl
+ 
+-#if HAS_NATIVE_PAC
+-	/*
+-	 * An arm64 (non-arm64e) thread returns to EL0 with all PAC keys off: it
+-	 * signs nothing, and arm64e libraries authenticate its return addresses
+-	 * with IB (libunwind). Nothing from here to the eret signs or authenticates
+-	 * a pointer, and the EL0 vectors turn the keys back on.
+-	 */
+-	mrs		x2, SPSR_EL1
+-	tst		w2, PSR64_MODE_EL_MASK
+-	b.ne	Lskip_user_jop_keys_off				// Returning to EL1
+-	mrs		x2, TPIDR_EL1
+-	ldr		w2, [x2, TH_ARM_MACHINE_FLAGS]
+-	tbz		w2, #ARM_MACHINE_THREAD_DISABLE_USER_JOP_SHIFT, Lskip_user_jop_keys_off
+-	mrs		x2, SCTLR_EL1
+-	MOV64	x3, SCTLR_PAC_KEYS_ENABLED
+-	bic		x2, x2, x3
+-	msr		SCTLR_EL1, x2
+-#if ERET_NEEDS_ISB
+-	orr		x5, x5, #(1 << BIT_ISB_PENDING)
+-#endif /* ERET_NEEDS_ISB */
+-Lskip_user_jop_keys_off:
+-#endif /* HAS_NATIVE_PAC */
+-
+ 	/* Ensure that we are returning from an exception. */
+ 	cmp		w9, #PPL_STATE_EXCEPTION
+ 	b.ne		Lppl_fail_dispatch
+diff --git a/osfmk/kern/processor.c b/osfmk/kern/processor.c
+index e75505f..cf1dea3 100644
+--- a/osfmk/kern/processor.c
++++ b/osfmk/kern/processor.c
+@@ -442,7 +442,11 @@ processor_pset(
+ cluster_type_t
+ pset_type_for_id(uint32_t cluster_id)
+ {
+-	return pset_array[cluster_id]->pset_type;
++	processor_set_t pset = os_atomic_load(&pset_array[cluster_id], acquire);
++	if (pset == PROCESSOR_SET_NULL) {
++		return pset0.pset_type;
++	}
++	return pset->pset_type;
+ }
+ 
+ /*
+diff --git a/osfmk/kern/sched_clutch.c b/osfmk/kern/sched_clutch.c
+index 656c416..5ddb49f 100644
+--- a/osfmk/kern/sched_clutch.c
++++ b/osfmk/kern/sched_clutch.c
+@@ -1467,7 +1467,12 @@ sched_clutch_destroy(
+ static uint32_t
+ sched_edge_clutch_bucket_group_preferred_cluster(sched_clutch_bucket_group_t clutch_bucket_group)
+ {
+-	return os_atomic_load(&clutch_bucket_group->scbg_preferred_cluster, relaxed);
++	uint32_t cluster_id = os_atomic_load(&clutch_bucket_group->scbg_preferred_cluster, relaxed);
++	/* The P cluster's pset exists only once its first core registers; until then run on boot cluster. */
++	if (os_atomic_load(&pset_array[cluster_id], acquire) == PROCESSOR_SET_NULL) {
++		return pset0.pset_cluster_id;
++	}
++	return cluster_id;
+ }
+ 
+ static uint32_t

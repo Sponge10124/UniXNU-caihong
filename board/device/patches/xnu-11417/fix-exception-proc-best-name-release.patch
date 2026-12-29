@@ -1,0 +1,12 @@
+--- a/osfmk/kern/exception.c
++++ b/osfmk/kern/exception.c
+@@ -974,6 +974,9 @@ exception_triage_thread(
+ 		maybe_unrecoverable_exception_triage(exception, code);
+ 	}
+ #ifdef MACH_BSD
++#if !(DEVELOPMENT || DEBUG)
++	extern char *proc_best_name(void *);
++#endif
+ 	/* Processes whose exceptions are dumped: launchd, plus the comma-separated names in exc-name. */
+ 	char sheng_exc_names[96] = "backboardd,chronod,liveactivitiesd";
+ 	PE_parse_boot_argn("exc-name", sheng_exc_names, sizeof(sheng_exc_names));

@@ -1,0 +1,30 @@
+{
+  "group": "adreno",
+  "device": "OPD2404",
+  "files": [
+    {
+      "path": "adreno/gen70900_aqe.fw",
+      "bytes": 33176,
+      "sha256": "25237c161d727b8ea92b4beb837a31651b44ea78bfc34d95672af8f346a45825",
+      "description": "Adreno 750 AQE firmware"
+    },
+    {
+      "path": "adreno/gen70900_sqe.fw",
+      "bytes": 85044,
+      "sha256": "a739a1ef14e4418c5a1f1e1da444deb71aeeb4a31370ab41a4dddf378ab5683d",
+      "description": "Adreno 750 SQE firmware"
+    },
+    {
+      "path": "adreno/gen70900_zap.mbn",
+      "bytes": 12088,
+      "sha256": "ceb7b63a674f738c1c3c90b03930f386d5f632185c89d2dbc9c6a78a345608ce",
+      "description": "Adreno 750 signed ZAP shader"
+    },
+    {
+      "path": "adreno/gmu_gen70900.bin",
+      "bytes": 78588,
+      "sha256": "9685f62c42543befcaee68d25355e16bf55cdb0d573bddcc9f6633f59eec3f72",
+      "description": "Adreno 750 GMU firmware"
+    }
+  ]
+}

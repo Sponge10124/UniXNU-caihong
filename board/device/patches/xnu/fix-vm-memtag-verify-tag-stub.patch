@@ -1,0 +1,11 @@
+diff --git a/osfmk/vm/vm_memtag.h b/osfmk/vm/vm_memtag.h
+--- a/osfmk/vm/vm_memtag.h
++++ b/osfmk/vm/vm_memtag.h
+@@ -160,6 +160,7 @@
+ #define vm_memtag_fixup_ptr(a)                  (a)
+ #define vm_memtag_set_tag(a, s)                 do { } while (0)
+ #define vm_memtag_assign_tag(a, s)              (a)
++#define vm_memtag_verify_tag(a)                 do { (void)(a); } while (0)
+ #define vm_memtag_add_ptr_tag(p, t)             (p)
+ #define vm_memtag_extract_tag(p)                (0xF)
+ #define vm_memtag_canonicalize_address(a)       (a)

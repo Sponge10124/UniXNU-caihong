@@ -1,0 +1,195 @@
+diff --git a/iokit/Kernel/IOUserClient.cpp b/iokit/Kernel/IOUserClient.cpp
+index 020c07f..b460a48 100644
+--- a/iokit/Kernel/IOUserClient.cpp
++++ b/iokit/Kernel/IOUserClient.cpp
+@@ -6475,10 +6475,176 @@ is_io_device_tree_entry_exists_with_name(
+ }
+ } /* extern "C" */
+ 
++// OPD2404 only. This hook takes effect before the system IOSurface allocator
++// creates storage. Never adjust a descriptor for an existing backing store.
++extern "C" { uint32_t caiCreateStats[29] = {}; }
++static inline void caiCreateCount(unsigned k)
++{
++	__atomic_fetch_add(&caiCreateStats[k], 1u, __ATOMIC_RELAXED);
++}
++static uint64_t caiSurfaceNumber(OSDictionary *props, const char *key, uint64_t fallback)
++{
++	OSObject *v = props->getObject(key);
++	if (!v) return fallback;
++	OSNumber *n = OSDynamicCast(OSNumber, v);
++	return n ? n->unsigned64BitValue() : UINT64_MAX;
++}
++static bool caiNewFrame(OSDictionary *props)
++{
++	if (caiSurfaceNumber(props, "IOSurfaceWidth", 0) != 3000 ||
++	    caiSurfaceNumber(props, "IOSurfaceHeight", 0) != 2120) return false;
++	caiCreateCount(3);
++	if (caiSurfaceNumber(props, "IOSurfacePixelFormat", 0) != 0x52476841u ||
++	    caiSurfaceNumber(props, "IOSurfaceBytesPerElement", 8) != 8 ||
++	    caiSurfaceNumber(props, "IOSurfaceElementWidth", 1) != 1 ||
++	    caiSurfaceNumber(props, "IOSurfaceElementHeight", 1) != 1) return false;
++	caiCreateCount(4);
++	// Only aggregate metadata counters. Never log surface IDs, addresses or names.
++	OSObject *raw = props->getObject("IOSurfaceName");
++	OSString *name = OSDynamicCast(OSString, raw);
++	OSObject *marker = props->getObject("CAWindowServerSurface");
++	bool named = name && (name->isEqualTo("CA Framebuffer") ||
++	    name->isEqualTo("CA Framebuffer (Default)"));
++	bool marked = marker == kOSBooleanTrue ||
++	    (marker && caiSurfaceNumber(props, "CAWindowServerSurface", 0) == 1);
++	if (named) caiCreateCount(22);
++	if (marked) caiCreateCount(23);
++	if (named || marked) caiCreateCount(7);
++	uint64_t pitch = caiSurfaceNumber(props, "IOSurfaceBytesPerRow", 0);
++	caiCreateCount(!pitch ? 24 : (pitch == 24000 ? 25 : 26));
++	if (props->getObject("IOSurfaceAllocSize")) caiCreateCount(27);
++
++	// A named region describes which allocator to use. Preserve its tag.
++	// Never resize a buffer backed by an application address, ranges, parent,
++	// pool or an object supplied by the caller. A single non-planar RGhA
++	// surface can have an explicit one-element count and no plane table.
++	bool excluded = false;
++	if (OSObject *region = props->getObject("IOSurfaceMemoryRegion")) {
++		if (OSDynamicCast(OSString, region)) caiCreateCount(14);
++		else { caiCreateCount(15); excluded = true; }
++	}
++	static const char * const external[] = {
++		"IOSurfaceAddress", "IOSurfaceAddressRanges", "IOSurfaceParentID",
++		"IOSurfaceBuffer", "IOSurfaceBackingStore", "IOSurfaceMemoryDescriptor"
++	};
++	for (const char *key : external) {
++		if (props->getObject(key)) { caiCreateCount(16); excluded = true; break; }
++	}
++	if (props->getObject("IOSurfaceMemoryPool") || props->getObject("IOSurfaceMemoryPoolID")) {
++		caiCreateCount(17); excluded = true;
++	}
++	if (OSObject *rawPlanes = props->getObject("IOSurfacePlaneInfo")) {
++		OSArray *planes = OSDynamicCast(OSArray, rawPlanes);
++		caiCreateCount(18);
++		if (!planes || planes->getCount()) excluded = true;
++	}
++	if (props->getObject("IOSurfacePlaneCount")) {
++		caiCreateCount(19);
++		if (caiSurfaceNumber(props, "IOSurfacePlaneCount", 0) > 1) excluded = true;
++	}
++	if (caiSurfaceNumber(props, "IOSurfaceOffset", 0) != 0) {
++		caiCreateCount(20); excluded = true;
++	}
++	if (caiSurfaceNumber(props, "IOSurfaceCompressionType", 0) != 0) {
++		caiCreateCount(21); excluded = true;
++	}
++	if (excluded) { caiCreateCount(5); return false; }
++	// The v481 compositor creates its pair with a region tag and explicit
++	// tight allocation. Its import-time CA metadata need not exist here.
++	// Neither a region tag nor an arbitrary surface name alone is sufficient.
++	const uint64_t tight = 24000ull * 2120;
++	uint64_t bytes = caiSurfaceNumber(props, "IOSurfaceAllocSize", 0);
++	bool regionFrame = pitch == 24000 &&
++	    OSDynamicCast(OSString, props->getObject("IOSurfaceMemoryRegion")) &&
++	    props->getObject("IOSurfaceAllocSize") &&
++	    bytes >= tight && bytes <= 64ull * 1024 * 1024;
++	if (!regionFrame && ((marker && !marked) || (raw && !named && !marked))) {
++		caiCreateCount(6); return false;
++	}
++	if (pitch >= 24064 && pitch < 65536) { caiCreateCount(8); return false; }
++	if (pitch != 24000 && (pitch || (!marked && !named))) { caiCreateCount(9); return false; }
++	if (!regionFrame && bytes && bytes != tight && bytes != ((tight+4095)&~4095ull) &&
++	    bytes != ((tight+16383)&~16383ull)) { caiCreateCount(9); return false; }
++	if (regionFrame) caiCreateCount(28);
++	return true;
++}
++static bool caiPutSurfaceNumber(OSDictionary *props, const char *key, uint64_t value)
++{
++	OSNumber *n = OSNumber::withNumber(value, 64);
++	if (!n) return false;
++	bool ok = props->setObject(key, n);
++	n->release();
++	return ok;
++}
++static __attribute__((noinline)) OSSerialize *
++caiCreateFrame(IOExternalMethodArguments *args)
++{
++	char pname[17] = {};
++	proc_selfname(pname, sizeof(pname));
++	if (strcmp(pname, "backboardd") != 0) return nullptr;
++	caiCreateCount(0);
++	if (args->asyncWakePort || args->scalarInputCount > 1 ||
++	    (args->scalarInputCount && (!args->scalarInput || args->scalarInput[0]))) {
++		caiCreateCount(1);
++		return nullptr;
++	}
++	// Keep out-of-line ownership unchanged. Allocation dictionaries on this
++	// board are small in-band requests. Reject other transports unchanged.
++	const char *input = (const char *)args->structureInput;
++	unsigned len = args->structureInputSize;
++	if (args->structureInputDescriptor || !input || len < 8 ||
++	    len > sizeof(io_struct_inband_t)) { caiCreateCount(1); return nullptr; }
++	OSObject *obj = OSUnserializeXML(input, len);
++	OSDictionary *props = OSDynamicCast(OSDictionary, obj);
++	OSSerialize *updated = nullptr;
++	if (props) {
++		caiCreateCount(2);
++		if (caiNewFrame(props)) {
++			// Both edits are made in a private decoded copy. On any error the
++			// original request remains intact. No in-place caller writes.
++			// Preserve any larger allocator reservation. The actual pitch
++			// and minimum capacity must both be present before dispatch.
++			const uint64_t oldBytes = caiSurfaceNumber(props, "IOSurfaceAllocSize", 0);
++			// Only the tight region-backed panel request receives the trailer.
++			// The last 4 KiB of its 16 KiB page were unused. Do not alter
++			// caller reservations that already exceed the image size.
++			const uint64_t image = 24064ull * 2120;
++			bool panel = OSDynamicCast(OSString, props->getObject("IOSurfaceMemoryRegion")) &&
++				caiSurfaceNumber(props,"IOSurfaceBytesPerRow",0)==24000 &&
++				oldBytes >= 24000ull*2120 && oldBytes <= image;
++			const uint64_t needed = image + (panel ? 128 : 0);
++			if (caiPutSurfaceNumber(props, "IOSurfaceBytesPerRow", 24064) &&
++			    (oldBytes >= needed ||
++			    caiPutSurfaceNumber(props, "IOSurfaceAllocSize", needed))) {
++				updated = OSSerialize::binaryWithCapacity(1024);
++				if (updated && (!obj->serialize(updated) ||
++				    updated->getLength() > sizeof(io_struct_inband_t))) {
++					updated->release();
++					updated = nullptr;
++				}
++			}
++			caiCreateCount(updated ? 10 : 11);
++		}
++	}
++	if (obj) obj->release();
++	return updated;
++}
++
+ IOReturn
+ IOUserClient::callExternalMethod(uint32_t selector, IOExternalMethodArguments * args)
+ {
+ 	IOReturn ret;
++	const void *originalInput = args->structureInput;
++	uint32_t originalSize = args->structureInputSize;
++	OSSerialize *frame = nullptr;
++	if (selector == 0 && uc2022 &&
++	    !strcmp(getMetaClass()->getClassName(), "IOSurfaceRootUserClient")) {
++		frame = caiCreateFrame(args);
++		if (frame) {
++			args->structureInput = frame->text();
++			args->structureInputSize = (uint32_t)frame->getLength();
++		}
++	}
+ 
+ 	ipcEnter(defaultLocking ? (defaultLockingSingleThreadExternalMethod ? kIPCLockWrite : kIPCLockRead) : kIPCLockNone);
+ 	if (uc2022) {
+@@ -6488,6 +6654,13 @@ IOUserClient::callExternalMethod(uint32_t selector, IOExternalMethodArguments *
+ 	}
+ 	ipcExit(defaultLocking ? (defaultLockingSingleThreadExternalMethod ? kIPCLockWrite : kIPCLockRead) : kIPCLockNone);
+ 
++	if (frame) {
++		args->structureInput = originalInput;
++		args->structureInputSize = originalSize;
++		caiCreateCount(ret == kIOReturnSuccess ? 12 : 13);
++		frame->release();
++	}
++
+ 	return ret;
+ }
+ 

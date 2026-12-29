@@ -1,0 +1,18 @@
+diff --git a/osfmk/kern/processor.c b/osfmk/kern/processor.c
+--- a/osfmk/kern/processor.c
++++ b/osfmk/kern/processor.c
+@@ -706,11 +706,11 @@ pset_init(
+ 	 * we need to make sure that the initialized pset contents are visible to any
+ 	 * client that loads a non-NULL value from pset_array.
+ 	 */
+-	os_atomic_store(&pset_array[pset->pset_id], pset, release);
+-
+ 	lck_spin_lock(&pset_node_lock);
+-	bit_set(node->pset_map, pset->pset_id);
++	/* EDGE readers may follow pset->node immediately after acquiring the slot. */
+ 	pset->node = node;
++	os_atomic_store(&pset_array[pset->pset_id], pset, release);
++	bit_set(node->pset_map, pset->pset_id);
+ 	lck_spin_unlock(&pset_node_lock);
+ }
+ 

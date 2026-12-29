@@ -1,0 +1,15 @@
+--- a/src/compiler/air/air_metal_allocation.inc
++++ b/src/compiler/air/air_metal_allocation.inc
+@@ -404,6 +404,12 @@
+     */
+    unsigned known = RWA_USAGE_SHADER_READ | RWA_USAGE_SHADER_WRITE |
+                     RWA_USAGE_RENDER_TARGET | RWA_USAGE_PIXEL_FORMAT_VIEW;
++   /* iPadOS 27 backboardd requests RGBA16Float intermediates with an
++    * extra flag. Keep the original usage and bind for sampling + rendering.
++    * Do not extrapolate the private bit to other usage combinations. */
++   if (shape->type == RWA_TYPE_2D && shape->pixel_format == 115 &&
++       shape->usage == (0x10000u | RWA_USAGE_SHADER_READ | RWA_USAGE_RENDER_TARGET))
++      known |= 0x10000u;
+    if (shape->usage & ~known) {
+       say(why, why_size, "usage bits 0x%x are not MTLTextureUsage's, and this library will "
+                          "not guess what they allow", shape->usage & ~known);

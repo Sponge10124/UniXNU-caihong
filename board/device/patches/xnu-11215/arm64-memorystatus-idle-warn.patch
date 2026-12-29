@@ -1,0 +1,139 @@
+diff --git a/bsd/kern/kern_memorystatus.c b/bsd/kern/kern_memorystatus.c
+index 0652ba9..4232c6d 100644
+--- a/bsd/kern/kern_memorystatus.c
++++ b/bsd/kern/kern_memorystatus.c
+@@ -2227,6 +2227,39 @@ memorystatus_update_inactive_jetsam_priority_band(pid_t pid, uint32_t op_flags,
+ 	return error;
+ }
+ 
++#define MEMSTAT_IDLE_DEMOTION_WARN_MAX 32
++
++struct memstat_idle_demotion_warns {
++	proc_t procs[MEMSTAT_IDLE_DEMOTION_WARN_MAX];
++	boolean_t fatal[MEMSTAT_IDLE_DEMOTION_WARN_MAX];
++	unsigned int count;
++};
++
++static void
++_memstat_queue_idle_warn_locked(proc_t p, struct memstat_idle_demotion_warns *warns)
++{
++	if (warns == NULL || warns->count >= MEMSTAT_IDLE_DEMOTION_WARN_MAX || p->p_memstat_memlimit_inactive <= 0) {
++		return;
++	}
++	task_t t = proc_task(p);
++	if (t == TASK_NULL) {
++		return;
++	}
++	const uint64_t limit = (uint64_t)p->p_memstat_memlimit_inactive << 20;
++	const uint64_t footprint = get_task_phys_footprint(t);
++	if (footprint < (limit - (limit / 5))) {
++		p->p_memstat_state &= ~P_MEMSTAT_INACTIVE_WARNED;
++		return;
++	}
++	if (footprint >= limit && !(p->p_memstat_state & P_MEMSTAT_INACTIVE_WARNED) &&
++	    proc_ref(p, true) == p) {
++		p->p_memstat_state |= P_MEMSTAT_INACTIVE_WARNED;
++		warns->procs[warns->count] = p;
++		warns->fatal[warns->count] = _memstat_proc_inactive_memlimit_is_fatal(p);
++		warns->count++;
++	}
++}
++
+ static void
+ memorystatus_perform_idle_demotion(__unused void *spare1, __unused void *spare2)
+ {
+@@ -2234,6 +2267,7 @@ memorystatus_perform_idle_demotion(__unused void *spare1, __unused void *spare2)
+ 	uint64_t current_time = 0, idle_delay_time = 0;
+ 	int demote_prio_band = 0;
+ 	memstat_bucket_t *demotion_bucket;
++	struct memstat_idle_demotion_warns warns = { .count = 0 };
+ 
+ 	memorystatus_log_debug("memorystatus_perform_idle_demotion()\n");
+ 
+@@ -2279,10 +2313,12 @@ memorystatus_perform_idle_demotion(__unused void *spare1, __unused void *spare2)
+ 						memorystatus_log_debug("memorystatus_perform_idle_demotion() found stuck process %d [%s], moving to JETSAM_PRIORITY_AGING_BAND1_STUCK\n",
+ 						    proc_getpid(p), (*p->p_name ? p->p_name : "(unknown)"));
+ 						memstat_update_priority_locked(p, JETSAM_PRIORITY_AGING_BAND1_STUCK, MEMSTAT_PRIORITY_NO_AGING);
++						_memstat_queue_idle_warn_locked(p, &warns);
+ 					}
+ 
+ 					p->p_memstat_idledeadline += idle_delay_time;
+ 				} else {
++					_memstat_queue_idle_warn_locked(p, &warns);
+ 					memstat_update_priority_locked(p, JETSAM_PRIORITY_IDLE, MEMSTAT_PRIORITY_NO_AGING);
+ 				}
+ 				p = next_proc;
+@@ -2297,6 +2333,11 @@ memorystatus_perform_idle_demotion(__unused void *spare1, __unused void *spare2)
+ 
+ 	proc_list_unlock();
+ 
++	for (unsigned int i = 0; i < warns.count; i++) {
++		memorystatus_warn_process_ref(warns.procs[i], FALSE, warns.fatal[i], TRUE);
++		proc_rele(warns.procs[i]);
++	}
++
+ 	KDBG(MEMSTAT_CODE(BSD_MEMSTAT_IDLE_DEMOTE) | DBG_FUNC_END);
+ }
+ 
+diff --git a/bsd/kern/kern_memorystatus_notify.c b/bsd/kern/kern_memorystatus_notify.c
+index d9c7455..c4f889d 100644
+--- a/bsd/kern/kern_memorystatus_notify.c
++++ b/bsd/kern/kern_memorystatus_notify.c
+@@ -479,12 +479,19 @@ memorystatus_send_note(int event_code, void *data, uint32_t data_length)
+ }
+ 
+ boolean_t
+-memorystatus_warn_process(const proc_t p, __unused boolean_t is_active, __unused boolean_t is_fatal, boolean_t limit_exceeded)
++memorystatus_warn_process(const proc_t p, boolean_t is_active, boolean_t is_fatal, boolean_t limit_exceeded)
+ {
+ 	/*
+ 	 * This function doesn't take a reference to p or lock it. So it better be the current process.
+ 	 */
+ 	assert(p == current_proc());
++	return memorystatus_warn_process_ref(p, is_active, is_fatal, limit_exceeded);
++}
++
++/* Caller holds a proc_ref on p (or p == current_proc()) and must not hold proc_list_lock. */
++boolean_t
++memorystatus_warn_process_ref(const proc_t p, __unused boolean_t is_active, __unused boolean_t is_fatal, boolean_t limit_exceeded)
++{
+ 	pid_t pid = proc_getpid(p);
+ 	boolean_t ret = FALSE;
+ 	boolean_t found_knote = FALSE;
+@@ -577,6 +584,11 @@ memorystatus_warn_process(const proc_t p, __unused boolean_t is_active, __unused
+ 							kn->kn_fflags = NOTE_MEMORYSTATUS_PROC_LIMIT_WARN;
+ 							send_knote_count++;
+ 						}
++					} else if (!is_active && (kn->kn_sfflags & NOTE_MEMORYSTATUS_PRESSURE_WARN)) {
++						/* On macOS, idle-aging sysprocs also listen on DISPATCH_SOURCE_TYPE_MEMORYPRESSURE. */
++						found_knote = TRUE;
++						kn->kn_fflags |= NOTE_MEMORYSTATUS_PRESSURE_WARN;
++						send_knote_count++;
+ 					}
+ 				} else {
+ 					/*
+diff --git a/bsd/sys/kern_memorystatus.h b/bsd/sys/kern_memorystatus.h
+index a331628..b5bfbfa 100644
+--- a/bsd/sys/kern_memorystatus.h
++++ b/bsd/sys/kern_memorystatus.h
+@@ -532,6 +532,7 @@ typedef struct memorystatus_diag_memlimit_properties {
+ #define P_MEMSTAT_SKIP                            0x00080000   /* Process is temporarily ineligible for memory pressure kills. Used only on development & debug kernels to make corpses of buggy processes */
+ #define P_MEMSTAT_FROZEN_XPC_SERVICE              0x00100000   /* Process is an XPC service. Only used for freezer telemetry. */
+ #define P_MEMSTAT_FROZEN_FOCAL_THAW               0x00200000 /* Process has been thawed while focal in the current freezer interval. Only used for freezer telemetry. */
++#define P_MEMSTAT_INACTIVE_WARNED                 0x02000000 /* Warned above inactive limit while aging to idle */
+ 
+ /*
+  * p_memstat_relaunch_flags holds
+diff --git a/bsd/sys/kern_memorystatus_notify.h b/bsd/sys/kern_memorystatus_notify.h
+index 4d2e952..e8e7ccf 100644
+--- a/bsd/sys/kern_memorystatus_notify.h
++++ b/bsd/sys/kern_memorystatus_notify.h
+@@ -43,6 +43,8 @@ extern unsigned int memorystatus_sustained_pressure_maximum_band;
+ 
+ boolean_t memorystatus_warn_process(const proc_t p, boolean_t is_active,
+     boolean_t is_fatal, boolean_t exceeded);
++boolean_t memorystatus_warn_process_ref(const proc_t p, boolean_t is_active,
++    boolean_t is_fatal, boolean_t exceeded);
+ int memorystatus_send_note(int event_code, void *data, uint32_t data_length);
+ void memorystatus_send_low_swap_note(void);
+ void consider_vm_pressure_events(void);

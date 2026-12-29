@@ -1,0 +1,18 @@
+{
+  "group": "pad-info",
+  "device": "OPD2404",
+  "files": [
+    {
+      "path": "pad-info/live.dtb",
+      "bytes": 1128657,
+      "sha256": "9dbcab815a374576de229fd956f3cfc8a380698e7c205d05a4ce4069abf0c8db",
+      "description": "Device-captured /sys/firmware/fdt DTB for DPU panel timings"
+    },
+    {
+      "path": "pad-info/vpu33_4v.mbn",
+      "bytes": 2331336,
+      "sha256": "bfedc3257f5e4ebbfd656f3baa0c8b170415e735fdfc540cdd191889aa924e4e",
+      "description": "SM8650 Iris VPU33 video decoder firmware"
+    }
+  ]
+}

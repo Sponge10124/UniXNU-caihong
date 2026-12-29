@@ -1,0 +1,25 @@
+graphName speaker_raw
+
+; I/O
+in in
+out out
+
+; Boxes
+box NFP nfnp 1 1 ; Non Finite Protection
+box AUVolume (aufx voli appl) 1 1
+
+; Formats
+format inputFormat (48000 2)
+format outputFormat (48000 2)
+
+; Wires
+wire (in 0) (NFP 0) inputFormat
+wire (NFP 0) (AUVolume 0) inputFormat
+wire (AUVolume 0) (out 0) outputFormat
+
+; Parameters
+param vugd 0
+wireGraphParam vugd (AUVolume 1601402742 0 0)
+
+property byvl
+wireGraphProperty byvl (AUVolume 21 0 0)

@@ -1,0 +1,1336 @@
+--- a/pack-native.py
++++ b/pack-native.py
+@@ -4,13 +4,13 @@
+ import copy,difflib,hashlib,importlib.util,json,os,re,runpy,shutil,struct,subprocess as sp,sys,tomllib
+ 
+ H=Path(__file__).resolve().parent
+-W=Path(sys.argv[1]).resolve() if len(sys.argv)==2 else H/'verified'
++W=Path(sys.argv[1]).resolve() if len(sys.argv)==2 else H/'native-metal'
+ replay=os.environ.get('CAI_VERIFY_EXISTING')=='1'
+ assert len(sys.argv)<=2 and W.parent==H and W.exists()==replay,'Use a fresh output or check an already-built isolated archive'
+ I=H.parents[3]; D=I/'UniXNU-caihong'; C=I/'UniXNU'; U=I/'uefi-caihong'
+ REF=H.with_name('caihong-clean-foundation-20261216-0647'); Q=REF/'verified-candidate'
+ OS='ipados-27.0.1-24A446'; B=C/'out/caihong'/OS/'caihong_ipados27'; T=B/'tree'
+-GOLD=D/'out/erhai-turnip-v4-bundle'; A=H.parent/'caihong-portrait-charge-bottom-20261216-0726/gpu-verified'; GPU=A/'NativeAdrenoMetal.bundle'
++GOLD=D/'out/erhai-turnip-v4-bundle'; portrait=H.parent/'caihong-portrait-charge-bottom-20261216-0726/gpu-verified'; A=H/'metal'; GPU=A/'NativeAdrenoMetal.bundle'
+ BASELINE=H.parent/'caihong-portrait-no-auto-home-20261216-0746'
+ NETWORK_REF=H.parent/'caihong-native-network-stack-20261216-0818'
+ NETWORK_SHA='c3cfd4412a6cac6ac0077812a2ac8c88a0d262c01eecfd95bb3136f4801dad83'
+@@ -62,31 +62,32 @@
+ assert linked['allow_missing'] and linked['candidate_written'] and linked['loadable']==doc(Q/'kernel-prelinked.json')['loadable'] and linked['candidate_sha256']==sha(K) and sha(K)!=LOCKED['kernel']
+ bv=doc(A/'bundle-verification.json')
+ assert bv['addon_sha256']==sha(A/'gpuaddon.bin') and bv['trust_sha256']==sha(A/'owner-trust.bundle')
+-assert bv['same_signed_turnip'] and bv['turnip_sha256']==sha(GPU/'libvulkan_freedreno.dylib')
++assert bv['backend']=='PadNativeMetal' and bv['plugin_sha256']==sha(GPU/'NativeAdrenoMetal')
+ assert 'PASS compiled AIR instruction bodies' in (BASELINE/'air-host.log').read_text()
+ assert 'PASS 12,720,000' in (BASELINE/'geometry-host-normalized.log').read_text()
+-for f in (GPU,GPU/'NativeAdrenoMetal',GPU/'libvulkan_freedreno.dylib'):
++for f in (GPU,GPU/'NativeAdrenoMetal'):
+  sp.run(['codesign','--verify','--strict',f],check=True)
+-assert sha(GPU/'libvulkan_freedreno.dylib')=='03200c902c81c9d910f8de3139f2a63d7045304158d026c37a88465e7d376643'
++assert not (GPU/'libvulkan_freedreno.dylib').exists()
+ assert doc(GPU/'gpu-build.json')['target']=='ios27'
+-assert doc(GPU/'gpu-build.json')['turnip_donor']=='50d5355ed9f69f7c539806ac1d28bec8fe44ea32'
++assert doc(GPU/'gpu-build.json')['upstream']==bv['upstream']=='d6e55af82d1837190fa1b8ce22e22ba328f6c66d'
+ addon=runpy.run_path(str(C/'scripts/addon-add-dir.py'))['read'](A/'gpuaddon.bin')
+ prefix='addons/NativeAdrenoMetal.bundle/'
+ plugin_names={name for name,_,_ in addon if name.startswith('addons/')}
+ assert plugin_names=={'addons/NativeAdrenoMetal.publish',*(prefix+n for n in (
+-  'Info.plist','NativeAdrenoMetal','_CodeSignature/CodeResources','gpu-build.json','libvulkan_freedreno.dylib'))}
+-assert {name for name,_,blob in addon if blob[:4]==b'\xcf\xfa\xed\xfe'}=={prefix+'NativeAdrenoMetal',prefix+'libvulkan_freedreno.dylib'}
++  'Info.plist','NativeAdrenoMetal','_CodeSignature/CodeResources','gpu-build.json'))}
++assert {name for name,_,blob in addon if blob[:4]==b'\xcf\xfa\xed\xfe'}=={prefix+'NativeAdrenoMetal'}
+ assert not any(b'cai-icon-synth:' in blob or b'cai-geom:' in blob or b'cai-portrait:' in blob for path,_,blob in addon if path==prefix+'NativeAdrenoMetal')
+ 
++assert all((GPU/name[len(prefix):]).read_bytes()==blob for name,_,blob in addon if name.startswith(prefix))
+ import stock
+ bundle=runpy.run_path(str(C/'scripts/addon-add-dir.py'))
+-combined=H/'native-check/wlanaddon.bin'
++combined=A/'wlanaddon.bin'
+ firmware=[('firmware/ath12k/WCN7850/hw2.0/'+leaf,0o644,f.read_bytes()) for leaf,f in stock.stock()]
+ import station
+ assert len(firmware)==62
+ firmware+=station.files()
+ assert len({n for n,m,b in addon+firmware})==len(addon)+67
+-owner=H/'native-check/station-trust.bundle'
++owner=A/'station-trust.bundle'
+ station.trust(A/'owner-trust.bundle',owner,replay)
+ if not replay:bundle['write'](combined,addon+firmware)
+ assert bundle['read'](combined)==addon+firmware
+@@ -173,7 +174,7 @@
+     allowed=('patch-xnu-entry-probe.py','seal-source-crypto-kernel.py','kernel_target.py','xnu-panic-screen.c')
+     for n in allowed:shutil.copy2(T/'scripts'/n,ss/n)
+     (ss/'unixnu').symlink_to(C/'scripts/unixnu')
+-    (ss/'no-runtime-fallback.py').write_text("raise SystemExit('This profile requires the pinned Data, NativeAdrenoMetal/Erhai Turnip addon and matching trust cache. Runtime fallback is deliberately disabled.')\n")
++    (ss/'no-runtime-fallback.py').write_text("raise SystemExit('This profile requires the pinned Data, PadNativeMetal addon and matching trust cache. Runtime fallback is deliberately disabled.')\n")
+     assert not (ss/'build-boot-runtime.py').exists()
+     (tree/'drivers').mkdir();(tree/'drivers/DarwinBoot').symlink_to(T/'drivers/DarwinBoot')
+     (tree/'build/sheng-source-storage').mkdir(parents=True)
+@@ -205,14 +206,14 @@
+ assert sha(v3quiet/'boot.img')==v3['new_build_sha256']=='b6a4fbcdc0a32d19a8ea53ed865035491d0084ffcb2c5ce59d9700b22ee27fbc'
+ assert clean_args(p['kernel_args'].split())==[v for v in v3['bootmenu_args'] if v not in AUTO_HOME]
+ assert p['kernel_sha256']!=v3['candidate_inputs']['kernel'] and p['payload_kernel_sha256']!=doc(v3quiet/'payload.json')['payload_kernel_sha256']
+-assert p['gpu_addon_sha256']==sha(combined) and sha(A/'gpuaddon.bin')==v3['candidate_inputs']['gpu_addon'] and p['trust_cache_sha256']==sha(owner) and sha(A/'owner-trust.bundle')==v3['candidate_inputs']['trust']
++assert p['gpu_addon_sha256']==sha(combined) and sha(portrait/'gpuaddon.bin')==v3['candidate_inputs']['gpu_addon'] and p['trust_cache_sha256']==sha(owner) and sha(portrait/'owner-trust.bundle')==v3['candidate_inputs']['trust']
+ assert doc(v3archive/'fastboot-portrait-swap-attempt/hardware-result.json')['logical_portrait_iomfb']
+ n1=doc(previous/'native-linked/archive-members.json');n2=doc(BASELINE/'native-linked/archive-members.json')
+ stable_v2=H.parent/'caihong-portrait-charge-bottom-20261216-0726'
+ v2boot=stable_v2/'quiet'
+ v2=doc(v2boot/'verification.json')
+ assert sha(v2boot/'boot.img')==v2['new_build_sha256']=='e092cade3083f906185d34940b10d196f78dabdcdd6a4e43cf52c9c7d2fe7323'
+-assert sha(A/'gpuaddon.bin')==v2['candidate_inputs']['gpu_addon'] and sha(A/'owner-trust.bundle')==v2['candidate_inputs']['trust']
++assert sha(portrait/'gpuaddon.bin')==v2['candidate_inputs']['gpu_addon'] and sha(portrait/'owner-trust.bundle')==v2['candidate_inputs']['trust']
+ prior=doc(stable_v2/'native-linked/archive-members.json')
+ assert n1.keys()==prior.keys() and set(n2)-set(prior)=={'portrait-cancel-bindings.o','portrait-cancel-addresses.o'}
+ assert {k for k in prior if prior[k]['candidate']!=n2[k]['candidate']}=={'NativeLegacyDisplay.late.o'}
+@@ -390,9 +391,9 @@
+  'clean_network_baseline_sha256':sha(CLEAN/'quiet/boot.img'), 'changes_from_clean_network':sorted(changed_clean),
+  'combined_opt_in_experiments':EXPERIMENTS, 'wlan_gpio_restore_requested':False,
+  'wlan_preflight_current_device_tested':False,'pcie_bar_test':True,'pcie_enumeration':True,'no_bus_master':False,'bb_enable_trial':True,'bb_voltage_trial':True,'radio_enabled':True,'passive_tap':True,'passive_late_pulses':[8,24,40],'wlan_gpio_and_plan_reads':True,'wlan_gpio_low_trial':True,'pcm_requests_repeated':False,'av_smmu_passive_only':True,'wlan_data_physically_segmented':True,'wlan_dma_mib':96,'wlan_dma_test_enabled':True,'wlan_dma_attaches_stream':True,'wlan_shadow_context_restore_test':True,'pcm_duplicate_tx_for_snapshot':False,'pcm_cached_late_pulses':[22,36],'pcm_start_map_amp_hal':False,
+- 'same_gpu_hid_trust_data_as_hardware_network_reference':False,'addon_only_appends_verified_kiwi_and_auth':True,
++ 'same_gpu_hid_trust_data_as_hardware_network_reference':False,'addon_only_appends_verified_kiwi_and_auth':False,
+  'charge_bottom_sha256':v2['new_build_sha256'],'changes_from_charge_bottom':changes_from_v2,
+- 'same_exact_charge_bottom_signed_gpu_and_hid':True,'same_charge_bottom_trust':False,'wifi_launchd_overlay':False,'extra_supplicant_cdhash':station.cd,'launchd_cache_cdhash':station.cache_cd,
++ 'same_exact_charge_bottom_signed_gpu_and_hid':False,'same_charge_bottom_trust':False,'wifi_launchd_overlay':False,'extra_supplicant_cdhash':station.cd,'launchd_cache_cdhash':station.cache_cd,
+  'padded_portrait_admission_shared_with_transfer':True,'gate_checked_stock_abort_state':3,
+  'marks_failed_frame_presented':False,
+ 
+@@ -400,7 +401,7 @@
+  'bootmenu_args':expected,'debug_args_for_a_separate_recovery_pack':expected+['-v','vc-text=1'],
+  'known_gpu_files':sorted(plugin_names),'packing_scripts_let_in':sorted((*allowed,'unixnu','no-runtime-fallback.py')),
+  'locked_baseline_inputs':LOCKED,'candidate_inputs':{'kernel':sha(K),'gpu_addon':sha(combined),'trust':sha(owner),
+-   'signed_turnip':sha(GPU/'libvulkan_freedreno.dylib')},
++   'signed_native_metal':bv['plugin_sha256'],'gpu_revision':bv['upstream']},
+  'transport':'temporary fastboot boot only after explicit coordination','hardware_tested_this_archive':False})
+ (W/'SHA256SUMS').write_text(''.join(f'{sha(W/n)}  {n}\n' for n in (
+  'boot.img','boot.json','payload.json','verification.json','resolved-status.json','board-only-metal.diff','device/board.toml','build.toml','effective-bootargs.txt','diagnostic-bootargs.txt')))
+--- a/metal/pac.cpp
++++ b/metal/pac.cpp
+@@ -121,7 +121,7 @@
+       error.print(argv[0], errs());
+       return 1;
+    }
+-   if (!StringRef(module->getTargetTriple().str()).starts_with("arm64e-apple-macos")) {
++   if (!StringRef(module->getTargetTriple().str()).starts_with("arm64e-apple-ios")) {
+       errs() << "Unexpected Rust target " << module->getTargetTriple().str() << "\n";
+       return 1;
+    }
+--- a/metal/display/AdrenoMetal/GpuScanoutClient.h
++++ b/metal/display/AdrenoMetal/GpuScanoutClient.h
+@@ -11,8 +11,6 @@
+ #include <unistd.h>
+ #include "GpuScanoutPresenter.h"
+ 
+-extern "C" void NBWaitInFlight(uint64_t beforeUs) __attribute__((weak_import));
+-extern "C" void NBTraceSwap(uint64_t offered,uint64_t copied,uint64_t completed,uint32_t sequence,uint32_t result) __attribute__((weak_import));
+ 
+ namespace gpuscanout {
+ 
+@@ -87,8 +85,6 @@
+             (void)first; gpupresent::gHalfRows.store(false, std::memory_order_relaxed);
+         }
+         note(0x6730);   // a frame was offered
+-        const uint64_t offeredUs = clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / 1000;
+-        if (NBWaitInFlight) NBWaitInFlight(offeredUs);
+         const uint64_t began = mach_absolute_time();
+         const gpupresent::Result r = presenter_->present({(const void *)(uintptr_t)swap.address, (size_t)((swap.bytes + page - 1) & ~(page - 1)),
+                                                           (size_t)swap.stride, swap.width, swap.height, swap.reserved, swap.format});
+@@ -101,10 +97,8 @@
+         stats_->lastResult = (int)r;
+         if (r == gpupresent::kOk && swap.format == NGP_BGRX8888 && stats_->verified < 4) verify(swap);
+         note(0x6731);   // the GPU copy returned
+-        const uint64_t copiedUs = clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / 1000;
+         NGPComplete done = {swap.sequence, r == gpupresent::kOk ? 0u : 0xe00002bcu /* kIOReturnError */, 0};
+         const int completed = transport_.call(transport_.context, NGP_METHOD_COMPLETE_SWAP, &done, sizeof done, nullptr, 0);
+-        if (NBTraceSwap) NBTraceSwap(offeredUs, copiedUs, clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / 1000, (uint32_t)swap.sequence, (uint32_t)r);
+         if (completed) {++stats_->failures; stats_->error = completed; return false;}
+         if (r == gpupresent::kOk) ++stats_->frames; else ++stats_->failures;
+         return true;
+--- a/metal/display/AdrenoMetal/GpuScanoutPresenter.h
++++ b/metal/display/AdrenoMetal/GpuScanoutPresenter.h
+@@ -19,9 +19,6 @@
+ #include "CaihongPortraitAir.h"
+ 
+ // The conversion kernel's AIR and the frontend's loader for bare AIR (both in the plugin; weak, so a device without them only blits).
+-extern "C" const void *nmb_scanout_convert_air(size_t *length) __attribute__((weak_import));
+-extern "C" id native_bridge_metal_library_with_air(const void *bytes, size_t length) __attribute__((weak_import));
+-
+ namespace gpupresent {
+ 
+ // Measurement only: when set, the copy covers the upper half of the rows (the GPU cost of the copy is what is being measured).
+@@ -172,10 +169,11 @@
+     bool pipeline(__strong id<MTLComputePipelineState> &state, bool &failed, NSString *name, bool portrait=false) {
+         if (state || failed) return state != nil;
+         failed = true;
+-        if (!native_bridge_metal_library_with_air || (!portrait && !nmb_scanout_convert_air)) return false;
+-        size_t length = portrait?sizeof(cai_portrait_air):0;
+-        const void *air = portrait?(const void *)cai_portrait_air:nmb_scanout_convert_air(&length);
+-        id<MTLLibrary> library = air && length ? native_bridge_metal_library_with_air(air, length) : nil;
++        if (!portrait) return false;
++        NSData *blob = nm_v2_wrap_air_bitcode_as_mtlb(cai_portrait_air, sizeof(cai_portrait_air), name, MTLFunctionTypeKernel);
++        if (!blob) return false;
++        dispatch_data_t data = dispatch_data_create(blob.bytes, blob.length, nullptr, DISPATCH_DATA_DESTRUCTOR_DEFAULT);
++        id<MTLLibrary> library = [device_ newLibraryWithData:data error:nullptr];
+         id<MTLFunction> function = [library newFunctionWithName:name];
+         NSError *error = nil;
+         state = function ? [device_ newComputePipelineStateWithFunction:function error:&error] : nil;
+--- a/metal/PadNativeMetal/objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm
++++ b/metal/PadNativeMetal/objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm
+@@ -5,12 +5,12 @@
+ 
+ #import <Foundation/Foundation.h>
+ #import <Metal/Metal.h>
+-#import <IOSurface/IOSurface.h>
++#import <IOSurface/IOSurfaceRef.h>
+ #import <QuartzCore/CAMetalLayer.h>
+ #include <CommonCrypto/CommonDigest.h>
+ #include <IOKit/IOKitLib.h>
+ #include <mach/mach.h>
+-#include <mach/mach_vm.h>
++extern "C" kern_return_t mach_vm_region_recurse(vm_map_t, mach_vm_address_t *, mach_vm_size_t *, natural_t *, vm_region_recurse_info_t, mach_msg_type_number_t *);
+ #include <mach/thread_policy.h>
+ #include <malloc/malloc.h>
+ #include <dlfcn.h>
+@@ -1511,9 +1511,10 @@
+ // macOS +[IOGPUMetalDevice registerAcceleratorService:] requires MetalPluginClassName to
+ // subclass IOGPUMetalDevice, while the returned device itself is a dynamically subclassed
+ // _MTLDevice so -[IOGPUMetalDevice dealloc] never tears down uninitialized _deviceRef (#179.4).
+-@interface IOGPUMetalDevice : NSObject
++@interface _MTLDevice : NSObject
+ @end
+ 
++static constexpr MTLBarrierScope kNMRenderTargets = (MTLBarrierScope)(1u << 2);
+ static NSString *const kNMV2ErrorDomain = @"org.blu-sharky.NativeAdrenoMetalV2";
+ static char kNMV2DeviceStateKey = 0;
+ 
+@@ -1531,9 +1532,8 @@
+         return YES;
+     }
+     NSString *exePath = [NSString stringWithUTF8String:info.dli_fname];
+-    // .../GPUBundles/NativeAdrenoMetal.bundle/Contents/MacOS/NativeAdrenoMetal
+-    NSString *bundleDir = [[[exePath stringByDeletingLastPathComponent]
+-        stringByDeletingLastPathComponent] stringByDeletingLastPathComponent];
++    // iPadOS uses a flat bundle with the publish marker beside it.
++    NSString *bundleDir = [exePath stringByDeletingLastPathComponent];
+     NSString *gpuBundlesDir = [bundleDir stringByDeletingLastPathComponent];
+     NSString *marker = [gpuBundlesDir stringByAppendingPathComponent:@"NativeAdrenoMetal.publish"];
+     if (access(marker.fileSystemRepresentation, F_OK) == 0) {
+@@ -11590,7 +11590,7 @@
+ @end
+ 
+ // Principal discovery shell (`MetalPluginClassName` in Info.plist).
+-@interface NativeAdrenoMetalDevice : IOGPUMetalDevice
++@interface NativeAdrenoMetalDevice : _MTLDevice
+ - (instancetype)initWithAcceleratorPort:(io_service_t)port;
+ @end
+ 
+@@ -27193,7 +27193,8 @@
+ - (void)useResidencySets:(const id<MTLResidencySet> __nonnull [__nonnull])residencySets count:(NSUInteger)count {
+     if (_cmdBuf) [_cmdBuf useResidencySets:residencySets count:count];
+ }
+-- (void)synchronizeResource:(id<MTLResource>)resource {
++- (void)synchronizeResource:(id<MTLResource>)resource { [self nmSyncResource:resource]; }
++- (void)nmSyncResource:(id<MTLResource>)resource {
+     // Pass D1/D2 P1 + #510 P1 #5 / P2 #17: Emit barrier even when _hasGpuCommands == NO to sync prior CBs,
+     // and seal any pending shadow write for `resource` (checking BOTH plane 0 and plane 1!) so CPU access sees published data.
+     if (_cmdBuf && _cmdBuf->_batch) {
+@@ -27252,17 +27253,17 @@
+ }
+ - (void)synchronizeTexture:(id<MTLTexture>)texture slice:(NSUInteger)slice level:(NSUInteger)level {
+     (void)slice; (void)level;
+-    [self synchronizeResource:texture];
++    [self nmSyncResource:texture];
+ }
+ - (void)optimizeContentsForGPUAccess:(id<MTLTexture>)texture { (void)texture; }
+ - (void)optimizeContentsForGPUAccess:(id<MTLTexture>)texture slice:(NSUInteger)slice level:(NSUInteger)level {
+     (void)texture; (void)slice; (void)level;
+ }
+ - (void)optimizeContentsForCPUAccess:(id<MTLTexture>)texture {
+-    [self synchronizeResource:texture];
++    [self nmSyncResource:texture];
+ }
+ - (void)optimizeContentsForCPUAccess:(id<MTLTexture>)texture slice:(NSUInteger)slice level:(NSUInteger)level {
+-    [self synchronizeTexture:texture slice:slice level:level];
++    [self nmSyncResource:texture];
+ }
+ - (void)optimizeContentsForTexture:(id<MTLTexture>)texture readAccessPattern:(NSInteger)pattern readAccessor:(NSInteger)accessor {
+     (void)texture; (void)pattern; (void)accessor;
+@@ -32132,12 +32133,12 @@
+ - (void)setStencilStoreActionOptions:(MTLStoreActionOptions)storeActionOptions { (void)storeActionOptions; }
+ - (void)memoryBarrierWithScope:(MTLBarrierScope)scope afterStages:(MTLRenderStages)after beforeStages:(MTLRenderStages)before {
+     if (!_ended && _cmdBuf && _cmdBuf->_batch) {
+-        // nm03 OPT-NM1: A fragment-only MTLBarrierScopeRenderTargets barrier (or textureBarrier)
++        // nm03 OPT-NM1: A fragment-only kNMRenderTargets barrier (or textureBarrier)
+         // synchronizes framebuffer-fetch reads inside GMEM without flushing to DDR (flush_cache=2
+         // -> fb_fetch_only=true). Non-RenderTargets (Buffers/Textures) barriers pass their exact
+         // Vertex/Fragment stage masks so SP->SP hazards stay UCHE-coherent on A740!
+         const BOOL fbFetchOnly =
+-            (scope == MTLBarrierScopeRenderTargets) &&
++            (scope == kNMRenderTargets) &&
+             (after == MTLRenderStageFragment) &&
+             (before == MTLRenderStageFragment);
+         nm_v2_note_sync_diag(g_nm_diag_render_mb);
+@@ -32145,7 +32146,7 @@
+         int32_t rc = NM_V2_OK;
+         if (fbFetchOnly) {
+             rc = nm_v2_batch_barrier(_cmdBuf->_batch, 2u, 1u);
+-        } else if ((scope & MTLBarrierScopeRenderTargets) == 0 &&
++        } else if ((scope & kNMRenderTargets) == 0 &&
+                    (scope & (MTLBarrierScopeBuffers | MTLBarrierScopeTextures)) != 0) {
+             uint32_t src = 0u;
+             if (after & MTLRenderStageVertex) src |= NM_V2_STAGE_VERTEX;
+@@ -32194,12 +32195,12 @@
+             }
+         }
+     }
+-    [self memoryBarrierWithScope:(allColorAttachments ? MTLBarrierScopeRenderTargets : MTLBarrierScopeBuffers)
++    [self memoryBarrierWithScope:(allColorAttachments ? kNMRenderTargets : MTLBarrierScopeBuffers)
+                      afterStages:after
+                     beforeStages:before];
+ }
+ - (void)textureBarrier {
+-    [self memoryBarrierWithScope:MTLBarrierScopeRenderTargets
++    [self memoryBarrierWithScope:kNMRenderTargets
+                      afterStages:MTLRenderStageFragment
+                     beforeStages:MTLRenderStageFragment];
+ }
+@@ -35601,7 +35602,7 @@
+     [self memoryBarrierWithScope:MTLBarrierScopeBuffers afterStages:after beforeStages:before];
+ }
+ - (void)textureBarrier {
+-    [self _push:^(NMV2RenderCommandEncoder *e) { [e textureBarrier]; }];
++    [self _push:^(NMV2RenderCommandEncoder *e) { [e memoryBarrierWithScope:kNMRenderTargets afterStages:MTLRenderStageFragment beforeStages:MTLRenderStageFragment]; }];
+ }
+ - (void)endEncoding {
+     _ended = YES;
+@@ -36525,7 +36526,7 @@
+         return nil;
+     }
+     const BOOL wantRo = ((options & (1UL << 24)) != 0);
+-    const BOOL isManaged = ((options & MTLResourceStorageModeMask) == MTLResourceStorageModeManaged);
++    const BOOL isManaged = NO;
+     int32_t rootRc = NM_V2_OK;
+     NMV2NoCopyImportRoot *root = [st _acquireNoCopyRootForDevice:(id<MTLDevice>)self
+                                                         pageBase:pageBase
+@@ -43611,6 +43612,7 @@
+     return deviceCls;
+ }
+ 
++#include "CaihongScanout.h"
+ @implementation NativeAdrenoMetalDevice
+ 
+ - (instancetype)initWithAcceleratorPort:(io_service_t)port {
+@@ -43645,6 +43647,7 @@
+     objc_setAssociatedObject(deviceObj, &kNMV2DeviceStateKey, state,
+                              OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+     nm_v2_fill_base_limits(deviceObj);
++    caihongScanout(port, deviceObj);
+     return (NativeAdrenoMetalDevice *)deviceObj;
+ }
+ @end
+--- a/metal/PadNativeMetal/cpp/air-to-nir/src/ir3_pipeline.cpp
++++ b/metal/PadNativeMetal/cpp/air-to-nir/src/ir3_pipeline.cpp
+@@ -15,7 +15,7 @@
+ #ifdef NM_AIR_HAS_MESA
+ extern "C" {
+ #include "util/half_float.h"
+-void ir3_sched_set_tight_sy_cap(int cap);
++
+ }
+ #endif
+ 
+@@ -1244,8 +1244,8 @@
+     }
+ }
+ 
+-// Lower load_global/load_global_constant/store_global directly to Adreno gen7 load_global_ir3 /
+-// store_global_ir3 with split (base64, off32, .base=imm) BEFORE ir3_nir_lower_64b_global (which
++// Lower load_global/load_global_constant/store_global directly to Adreno gen7 load_global_offset /
++// store_global_offset with split (base64, off32, .base=imm) BEFORE ir3_nir_lower_64b_global (which
+ // hardcodes offset=0 and forces software 64-bit carry propagation for every offset!).
+ // Unlocks hardware ldg/stg imm13, ldg.a/stg.a g[base + off32 + imm8], and ldg.k bulk copies.
+ void lower_global_to_ir3_base_offset(nir_shader *nir) {
+@@ -1258,7 +1258,7 @@
+ 
+     // First split 64-bit / >vec4 / unaligned global accesses to native 8/16/32-bit <=vec4
+     // (identical to Mesa ir3_nir.c:1554 ir3_mem_access_size_align) so 64-bit pointer loads
+-    // from argument buffers also become vec2 u32 load_global_ir3 with hardware imm/ldg.a!
++    // from argument buffers also become vec2 u32 load_global_offset with hardware imm/ldg.a!
+     nir_lower_mem_access_bit_sizes_options mb_opts{};
+     mb_opts.callback = nm_global_size_align;
+     mb_opts.modes = nir_var_mem_global;
+@@ -1440,7 +1440,7 @@
+                 }
+ 
+                 if (is_load) {
+-                    struct _nir_load_global_ir3_indices idx{};
++                    struct _nir_load_global_offset_indices idx{};
+                     idx.access = acc;
+                     // Cap align_mul <= 8 so Mesa's ir3_nir_lower_const_global_loads never
+                     // emits hardware ldg.k (which requires strict 16B base+offset alignment
+@@ -1450,17 +1450,17 @@
+                     idx.align_offset = 0u;
+                     idx.offset_shift = 0u;
+                     idx.base = eff_base_imm;
+-                    nir_def *rep = _nir_build_load_global_ir3(&b, nc, bs, eff_base, eff_off, idx);
++                    nir_def *rep = _nir_build_load_global_offset(&b, nc, bs, eff_base, eff_off, idx);
+                     nir_def_rewrite_uses(&intr->def, rep);
+                     nir_instr_remove(instr);
+                 } else {
+-                    struct _nir_store_global_ir3_indices idx{};
++                    struct _nir_store_global_offset_indices idx{};
+                     idx.access = acc;
+                     idx.align_mul = orig_align;
+                     idx.align_offset = 0u;
+                     idx.offset_shift = 0u;
+                     idx.base = eff_base_imm;
+-                    _nir_build_store_global_ir3(&b, intr->src[0].ssa, eff_base, eff_off, idx);
++                    _nir_build_store_global_offset(&b, intr->src[0].ssa, eff_base, eff_off, idx);
+                     nir_instr_remove(instr);
+                 }
+                 impl_progress = true;
+@@ -2314,7 +2314,7 @@
+                     case nir_intrinsic_ssbo_atomic:
+                     case nir_intrinsic_ssbo_atomic_swap:
+                     case nir_intrinsic_store_global:
+-                    case nir_intrinsic_store_global_ir3:
++                    case nir_intrinsic_store_global_offset:
+                     case nir_intrinsic_global_atomic:
+                     case nir_intrinsic_global_atomic_swap:
+                     case nir_intrinsic_image_store:
+@@ -2937,7 +2937,7 @@
+             nir_opt_copy_prop(nir);
+             nir_opt_dce(nir);
+         }
+-        ir3_nir_cap_icache_loop_unroll(nir);
++        // Local Mesa uses the built-in NIR loop unroll limit.
+         if (nir_opt_loop_unroll(nir)) {
+             progress = true;
+             nir_opt_constant_folding(nir);
+@@ -3018,7 +3018,7 @@
+                         switch (intr->intrinsic) {
+                             case nir_intrinsic_store_ssbo:
+                             case nir_intrinsic_store_global:
+-                            case nir_intrinsic_store_global_ir3:
++                            case nir_intrinsic_store_global_offset:
+                             case nir_intrinsic_store_shared:
+                             case nir_intrinsic_image_store:
+                             case nir_intrinsic_image_deref_store:
+@@ -7789,10 +7789,8 @@
+         const int v = std::atoi(e);
+         return (v < 0) ? 0 : v;
+     }();
+-    static const bool s_no_tight_sy_w128 = []() {
+-        const char *e = std::getenv("NM_AIR_NO_TIGHT_SY_W128");
+-        return e && e[0] != '\0' && e[0] != '0';
+-    }();
++    // Local Mesa has no scheduler SY cap override.
++    constexpr bool s_no_tight_sy_w128 = true;
+     static const bool s_no_w8_occ_retry = []() {
+         const char *e = std::getenv("NM_AIR_NO_W8_OCC_RETRY");
+         return e && e[0] != '\0' && e[0] != '0';
+@@ -8328,17 +8326,12 @@
+             }
+ 
+             if (tight_base_nir && (!v->info.double_threadsize || v->info.max_waves < 6)) {
+-                struct TightSyGuard {
+-                    explicit TightSyGuard(int cap) { ir3_sched_set_tight_sy_cap(cap); }
+-                    ~TightSyGuard() { ir3_sched_set_tight_sy_cap(0); }
+-                };
+                 const int caps[3] = {12, 6, 4};
+                 for (int ci = 0; ci < 3 && (!v->info.double_threadsize || v->info.max_waves < 6); ++ci) {
+                     nir_shader *attempt_nir = nir_shader_clone(nullptr, tight_base_nir);
+                     struct ir3_shader *s_t = nullptr;
+                     struct ir3_shader_variant *v_t = nullptr;
+                     {
+-                        TightSyGuard guard(caps[ci]);
+                         s_t = ir3_shader_from_nir(compiler, attempt_nir, &dbl_opts);
+                         if (s_t) {
+                             v_t = ir3_shader_get_variant(s_t, &key, false, opts.capture_disasm, nullptr, nullptr);
+@@ -8394,10 +8387,6 @@
+                 compiler->max_branchstack;
+             const unsigned tight_max_reg = static_cast<unsigned>(std::max(s_w128_max_reg, 24));
+             if (branch_ok && (v->info.double_threadsize || cur_regs <= tight_max_reg)) {
+-                struct TightSyGuard {
+-                    explicit TightSyGuard(int cap) { ir3_sched_set_tight_sy_cap(cap); }
+-                    ~TightSyGuard() { ir3_sched_set_tight_sy_cap(0); }
+-                };
+                 static const bool s_no_efu_licm_post = []() {
+                     const char *e = std::getenv("NM_AIR_NO_EFU_LICM");
+                     return e && e[0] != '\0' && e[0] != '0';
+@@ -8429,7 +8418,6 @@
+                         struct ir3_shader *s_fb = nullptr;
+                         struct ir3_shader_variant *v_fb = nullptr;
+                         {
+-                            TightSyGuard guard(caps[ci]);
+                             s_fb = ir3_shader_from_nir(compiler, attempt_nir, &dbl_opts);
+                             if (s_fb) {
+                                 v_fb = ir3_shader_get_variant(s_fb, &key, false, opts.capture_disasm, nullptr, nullptr);
+@@ -8491,10 +8479,6 @@
+             eligible_cs_w8_occ_retry && !v->info.double_threadsize &&
+             v->info.max_waves < 16 && v->info.max_reg >= 12 && v->info.max_reg <= 23;
+         if (want_w128_w8 || want_w64_cs_boost) {
+-            struct TightSyGuard {
+-                explicit TightSyGuard(int cap) { ir3_sched_set_tight_sy_cap(cap); }
+-                ~TightSyGuard() { ir3_sched_set_tight_sy_cap(0); }
+-            };
+             const int target_waves = want_w128_w8 ? 8 : 16;
+             const bool has_loops = (pre_licm_nir != nullptr);
+             const uint32_t max_dwords =
+@@ -8544,7 +8528,6 @@
+                     struct ir3_shader *s_t = nullptr;
+                     struct ir3_shader_variant *v_t = nullptr;
+                     {
+-                        TightSyGuard guard(caps[ci]);
+                         s_t = ir3_shader_from_nir(compiler, attempt_nir, &occ_opts);
+                         if (s_t) {
+                             v_t = ir3_shader_get_variant(s_t, &key, false, opts.capture_disasm, nullptr, nullptr);
+@@ -8599,7 +8582,6 @@
+                         struct ir3_shader *s_fb = nullptr;
+                         struct ir3_shader_variant *v_fb = nullptr;
+                         {
+-                            TightSyGuard guard(caps[ci]);
+                             s_fb = ir3_shader_from_nir(compiler, attempt_nir, &occ_opts);
+                             if (s_fb) {
+                                 v_fb = ir3_shader_get_variant(s_fb, &key, false, opts.capture_disasm, nullptr, nullptr);
+--- a/metal/PadNativeMetal/rust/backend-xnu-adreno/src/lib.rs
++++ b/metal/PadNativeMetal/rust/backend-xnu-adreno/src/lib.rs
+@@ -220,15 +220,15 @@
+ unsafe impl Send for QuarantinedRawBo {}
+ 
+ const MAX_POOLED_IB_BOS: usize = 24;
+-#[cfg(any(test, not(target_os = "macos")))]
++#[cfg(any(test, not(any(target_os = "macos", target_os = "ios"))))]
+ const MAX_POOLED_IB_BYTES: u64 = 8 * 1024 * 1024;
+-#[cfg(all(target_os = "macos", not(test)))]
++#[cfg(all(any(target_os = "macos", target_os = "ios"), not(test)))]
+ const MAX_POOLED_IB_BYTES_WS: u64 = 4 * 1024 * 1024;
+-#[cfg(all(target_os = "macos", not(test)))]
++#[cfg(all(any(target_os = "macos", target_os = "ios"), not(test)))]
+ const MAX_POOLED_IB_BYTES_CLIENT: u64 = 8 * 1024 * 1024;
+ const MAX_SINGLE_POOLED_IB_BYTES: u64 = 4 * 1024 * 1024;
+ 
+-#[cfg(all(target_os = "macos", not(test)))]
++#[cfg(all(any(target_os = "macos", target_os = "ios"), not(test)))]
+ fn is_window_server_process() -> bool {
+     static IS_WS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+     *IS_WS.get_or_init(|| unsafe {
+@@ -626,7 +626,7 @@
+             };
+         let manifest_submit_supported = (params.flags & params_flags::SUBMIT_MANIFEST) != 0;
+         let pm4_ring_enabled = std::env::var("NM_V2_DISABLE_PM4_RING").as_deref() != Ok("1");
+-        #[cfg(all(target_os = "macos", not(test)))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test)))]
+         let (is_ws_process, pm4_ring_initial_bytes, max_pooled_ib_bytes) = {
+             let ws = is_window_server_process();
+             if ws {
+@@ -635,7 +635,7 @@
+                 (false, PM4_RING_INITIAL_BYTES_CLIENT, MAX_POOLED_IB_BYTES_CLIENT)
+             }
+         };
+-        #[cfg(any(not(target_os = "macos"), test))]
++        #[cfg(any(not(any(target_os = "macos", target_os = "ios")), test))]
+         let (is_ws_process, pm4_ring_initial_bytes, max_pooled_ib_bytes) =
+             (false, PM4_RING_BYTES, MAX_POOLED_IB_BYTES);
+ 
+@@ -3963,7 +3963,7 @@
+ /// Step 2 of unlocked owned-BO allocation (macOS Tunnel mode): executes `BO_ALLOC`, `BO_CPU_MAP`,
+ /// `IOConnectMapMemory64`, UBWC 4.0 flag-plane init (0xFF), and `BO_MAP` directly on `(connect, selector)`
+ /// WITHOUT holding `DeviceInner`, preventing 1-14 ms streaming-thread lock stalls on GPU submit threads.
+-#[cfg(target_os = "macos")]
++#[cfg(any(target_os = "macos", target_os = "ios"))]
+ pub fn execute_prepared_owned_alloc_tunnel_raw(
+     connect: u32,
+     selector: u32,
+@@ -4142,7 +4142,7 @@
+ 
+ /// Step 2 of unlocked kernel BO free (macOS Tunnel mode): executes `IOConnectUnmapMemory64`,
+ /// `BO_CPU_UNMAP`, and `BO_FREE` directly on `(connect, selector)` WITHOUT holding `DeviceInner`.
+-#[cfg(target_os = "macos")]
++#[cfg(any(target_os = "macos", target_os = "ios"))]
+ pub fn execute_prepared_free_bo_tunnel_raw(
+     connect: u32,
+     selector: u32,
+@@ -4213,7 +4213,7 @@
+ 
+ /// Step 2 of unlocked kernel submit (macOS Tunnel mode): executes `SUBMIT_MANIFEST_FLEX` /
+ /// `SUBMIT_MANIFEST` / `SUBMIT` directly on `(connect, selector)` WITHOUT holding `DeviceInner`.
+-#[cfg(target_os = "macos")]
++#[cfg(any(target_os = "macos", target_os = "ios"))]
+ pub fn execute_prepared_submit_tunnel_raw(
+     connect: u32,
+     selector: u32,
+--- a/metal/PadNativeMetal/rust/backend-xnu-adreno/src/transport.rs
++++ b/metal/PadNativeMetal/rust/backend-xnu-adreno/src/transport.rs
+@@ -84,7 +84,7 @@
+ // ============================================================================
+ // Real macOS / XNU IOKit Transport (`AGXAccelerator` open type 0x4147)
+ // ============================================================================
+-#[cfg(target_os = "macos")]
++#[cfg(any(target_os = "macos", target_os = "ios"))]
+ pub mod iokit {
+     use core::ptr::{read_volatile, write_volatile};
+     use core::sync::atomic::{fence, Ordering};
+--- a/metal/PadNativeMetal/rust/native-metal-v2-ffi/src/lib.rs
++++ b/metal/PadNativeMetal/rust/native-metal-v2-ffi/src/lib.rs
+@@ -12,7 +12,7 @@
+ use std::sync::atomic::{AtomicU64, Ordering};
+ use std::sync::{Arc, Mutex, RwLock};
+ 
+-#[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++#[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+ use backend_xnu_adreno::IbSubmitSegment;
+ use backend_xnu_adreno::{Ib2Patch, ScopedImportAccess, XnuAdrenoBackend};
+ use metal_plan::{
+@@ -42,7 +42,7 @@
+ const DESKTOP_MAX_DWORDS_PER_IB: u32 = 1_000_000; // ~3.8 MiB per IB segment (fits 20-bit CP_INDIRECT_BUFFER)
+ const DESKTOP_MAX_BO_REFS_PER_IB: u32 = 65_536;
+ const DESKTOP_MAX_RELOCS_PER_IB: u32 = 1_048_576;
+-#[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++#[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+ const DESKTOP_MAX_SEGMENTS: u32 = 128;
+ 
+ /// Desktop macOS resident memory quota for `ResourceRegistry` (tracks driver-owned wired GPU BOs
+@@ -61,7 +61,7 @@
+             }
+         }
+     }
+-    #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++    #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+     {
+         unsafe extern "C" {
+             fn sysctlbyname(
+@@ -95,9 +95,9 @@
+ const DESKTOP_MAX_RECLAIMABLE_POOL_BYTES: u64 = 256 * 1024 * 1024;
+ const DESKTOP_MAX_BINDLESS_DESCRIPTORS: u32 = 131_072;
+ 
+-#[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++#[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+ type ActiveTransport = backend_xnu_adreno::transport::iokit::IoKitAdrenoTransport;
+-#[cfg(any(not(target_os = "macos"), test, feature = "host-mock"))]
++#[cfg(any(not(any(target_os = "macos", target_os = "ios")), test, feature = "host-mock"))]
+ type ActiveTransport = backend_xnu_adreno::transport::MockXnuTransport;
+ 
+ // Direct C ABI symbols provided by `libpm4_a740.a` and `libcompiler_shim.a` when linked into
+@@ -107,10 +107,10 @@
+ #[allow(dead_code)]
+ const NM_PM4_EMIT_FLAG_NO_RELOC_TABLES: u32 = 1 << 1;
+ 
+-#[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++#[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+ const NM_PM4_LRZ_MAX_SLOTS: usize = 12;
+ 
+-#[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++#[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+ #[repr(C)]
+ #[derive(Debug, Clone, Copy, Default)]
+ struct NmPm4LrzSlot {
+@@ -128,7 +128,7 @@
+     reserved: u32,
+ }
+ 
+-#[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++#[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+ #[repr(C)]
+ #[derive(Debug, Clone, Copy, Default)]
+ struct NmPm4LrzTracker {
+@@ -138,7 +138,7 @@
+     slots: [NmPm4LrzSlot; NM_PM4_LRZ_MAX_SLOTS],
+ }
+ 
+-#[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++#[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+ #[repr(C)]
+ struct NmPm4EmitConfig {
+     max_dwords_per_ib: u32,
+@@ -188,7 +188,7 @@
+     ib2_word_count: u32,
+ }
+ 
+-#[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++#[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+ #[repr(C)]
+ struct NmPm4SegmentedResult {
+     words: *mut u32,
+@@ -214,7 +214,7 @@
+     _pad6: u32,
+ }
+ 
+-#[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++#[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+ unsafe extern "C" {
+     fn nm_pm4_a740_emit_batch_inprocess_borrowed(
+         batch_bytes: *const u8,
+@@ -1140,14 +1140,14 @@
+     gpu_dirty_mirror: Arc<RwLock<metal_plan::FxHashSet<u64>>>,
+     /// Serializes kernel ring submit ioctls across queues WITHOUT holding `inner` across the
+     /// blocking IOKit submit trap (lock order: `submit_ioctl_lock -> inner -> pools`).
+-    #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++    #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+     submit_ioctl_lock: Mutex<()>,
+     /// Immutable kernel wait-fence handle `(connect, selector)` for unlocked `WAIT_FENCE` syscalls.
+-    #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++    #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+     wait_fence_handle: Option<(u32, u32)>,
+-    #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++    #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+     queue_id: u32,
+-    #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++    #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+     status_page_ptr: Option<usize>,
+     /// Leaf lock (always acquired AFTER `inner` if nested, never before) for lock-free-to-`inner`
+     /// `nm_v2_resource_mark_cpu_written[_range]` queuing, drained at commit / CPU-read / destroy.
+@@ -1159,7 +1159,7 @@
+     /// Leaf lock for batch/buffer pools (`nm_v2_batch_create` & pool check-ins never touch `inner`).
+     pools: std::sync::Arc<Mutex<BatchPools>>,
+     /// Cross-pass persistent Hardware LRZ slot tracker (acquired ONLY unlocked in Phase 2).
+-    #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++    #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+     lrz_tracker: Mutex<NmPm4LrzTracker>,
+     inner: Mutex<DeviceInner>,
+ }
+@@ -1291,11 +1291,11 @@
+ 
+     #[inline]
+     fn has_unlocked_free_tunnel(&self) -> bool {
+-        #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+         {
+             self.wait_fence_handle.is_some()
+         }
+-        #[cfg(any(not(target_os = "macos"), test, feature = "host-mock"))]
++        #[cfg(any(not(any(target_os = "macos", target_os = "ios")), test, feature = "host-mock"))]
+         {
+             false
+         }
+@@ -1306,13 +1306,13 @@
+         &self,
+         preps: Vec<(backend_xnu_adreno::PreparedBoFree, bool)>,
+     ) -> bool {
+-        #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+         if !preps.is_empty() {
+             if let Some((connect, selector)) = self.wait_fence_handle {
+                 return finish_unlocked_bo_frees(self, connect, selector, preps);
+             }
+         }
+-        #[cfg(any(not(target_os = "macos"), test, feature = "host-mock"))]
++        #[cfg(any(not(any(target_os = "macos", target_os = "ios")), test, feature = "host-mock"))]
+         let _ = preps;
+         false
+     }
+@@ -1510,11 +1510,11 @@
+     };
+     let device_id = NEXT_DEVICE_ID.fetch_add(1, Ordering::Relaxed);
+     let chip_id = backend.device_info().chip_id;
+-    #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++    #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+     let wait_fence_handle = backend.transport().wait_fence_handle();
+-    #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++    #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+     let queue_id = backend.queue_id() as u32;
+-    #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++    #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+     let status_page_ptr = backend.status_page_raw_ptr();
+     let registry = ResourceRegistry::new(backend.address_space_generation(), limits);
+     let gpu_dirty_filter = Arc::new(AtomicBloom128K::new());
+@@ -1542,19 +1542,19 @@
+         imported_token_filter: Arc::clone(&imported_token_filter),
+         view_root_mirror: Arc::clone(&view_root_mirror),
+         gpu_dirty_mirror: Arc::clone(&gpu_dirty_mirror),
+-        #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+         submit_ioctl_lock: Mutex::new(()),
+-        #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+         wait_fence_handle,
+-        #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+         queue_id,
+-        #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+         status_page_ptr,
+         pending_cpu_writes: Mutex::new(Vec::with_capacity(64)),
+         has_pending_destroys: std::sync::atomic::AtomicBool::new(false),
+         pending_destroys: Mutex::new(Vec::with_capacity(64)),
+         pools: std::sync::Arc::clone(&pools),
+-        #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+         lrz_tracker: Mutex::new(NmPm4LrzTracker::default()),
+         inner: Mutex::new(DeviceInner {
+             backend,
+@@ -1625,14 +1625,14 @@
+         unsafe {
+             *out_dev = core::ptr::null_mut();
+         }
+-        #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+         let transport = match backend_xnu_adreno::transport::iokit::IoKitAdrenoTransport::open(
+             accelerator_port,
+         ) {
+             Ok(t) => t,
+             Err(_) => return NM_V2_ERR_BACKEND,
+         };
+-        #[cfg(any(not(target_os = "macos"), test, feature = "host-mock"))]
++        #[cfg(any(not(any(target_os = "macos", target_os = "ios")), test, feature = "host-mock"))]
+         let transport = {
+             let _ = accelerator_port;
+             #[cfg(feature = "host-mock")]
+@@ -1892,7 +1892,7 @@
+         if dev.is_null() { return NM_V2_ERR_INVALID_ARG; }
+         let d = unsafe { &*dev };
+         let target = {
+-            #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++            #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+             let Ok(_fifo) = d.submit_ioctl_lock.lock() else { return NM_V2_ERR_FAULT; };
+             let Ok(mut g) = d.inner.lock() else { return NM_V2_ERR_FAULT; };
+             g.poll_status_page_retire();
+@@ -2000,7 +2000,7 @@
+         d.drain_pending_destroys(&mut g, false, None);
+         g.poll_status_page_retire();
+         g.backend.purge_ib_pool();
+-        #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+         {
+             let _ = g.backend.sweep_idle_pools(std::time::Duration::ZERO);
+         }
+@@ -2096,14 +2096,14 @@
+                     None => clamped,
+                 });
+             };
+-            #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++            #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+             {
+                 let _ = g.backend.sweep_idle_pools(ttl);
+                 if let Some(ms) = g.backend.next_idle_sweep_retry_ms(ttl) {
+                     fold_ms(ms);
+                 }
+             }
+-            #[cfg(any(not(target_os = "macos"), test, feature = "host-mock"))]
++            #[cfg(any(not(any(target_os = "macos", target_os = "ios")), test, feature = "host-mock"))]
+             let _ = ttl;
+             g.backend.retry_quarantined_raw_bos();
+             g.retry_pending_bo_frees();
+@@ -2192,7 +2192,7 @@
+         let d = unsafe { &*dev };
+         // On macOS Tunnel mode, serve fence state completely lock-free from atomics + RO status
+         // page (zero `d.inner.lock()` contention with submit / alloc / completion threads!).
+-        #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+         if d.wait_fence_handle.is_some() {
+             let sub = d.submitted_fence.load(Ordering::Acquire);
+             let mut comp = d.retired_fence.load(Ordering::Acquire);
+@@ -2367,7 +2367,7 @@
+     const K_IORETURN_BAD_ARGUMENT: i32 = 0xe000_02c2u32 as i32;
+     let d = unsafe { &*dev };
+     let (mut g, desc) = {
+-        #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+         let unlocked_tunnel = {
+             static DISABLE_UNLOCKED_ALLOC: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+             let disabled = *DISABLE_UNLOCKED_ALLOC.get_or_init(|| {
+@@ -2382,10 +2382,10 @@
+                 None
+             }
+         };
+-        #[cfg(any(not(target_os = "macos"), test, feature = "host-mock"))]
++        #[cfg(any(not(any(target_os = "macos", target_os = "ios")), test, feature = "host-mock"))]
+         let unlocked_tunnel: Option<(u32, u32)> = None;
+ 
+-        #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+         let unlocked_res = if let Some((connect, selector)) = unlocked_tunnel {
+             let prep_res = {
+                 let Ok(mut g0) = d.inner.lock() else {
+@@ -2428,7 +2428,7 @@
+         } else {
+             None
+         };
+-        #[cfg(any(not(target_os = "macos"), test, feature = "host-mock"))]
++        #[cfg(any(not(any(target_os = "macos", target_os = "ios")), test, feature = "host-mock"))]
+         let unlocked_res: Option<Result<(std::sync::MutexGuard<'_, DeviceInner>, NmResourceDescriptor), (std::sync::MutexGuard<'_, DeviceInner>, backend_xnu_adreno::XnuAdrenoError)>> = None;
+ 
+         let (mut g, alloc_res) = if let Some(ures) = unlocked_res {
+@@ -3589,7 +3589,7 @@
+     })
+ }
+ 
+-#[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++#[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+ fn finish_unlocked_bo_frees(
+     d: &NmV2Device,
+     connect: u32,
+@@ -3676,9 +3676,9 @@
+     let key = ex_root_key(tok);
+     let is_view = g.is_view_token(token_id);
+ 
+-    #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++    #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+     let tunnel_handle = d.wait_fence_handle;
+-    #[cfg(any(not(target_os = "macos"), test, feature = "host-mock"))]
++    #[cfg(any(not(any(target_os = "macos", target_os = "ios")), test, feature = "host-mock"))]
+     let tunnel_handle: Option<(u32, u32)> = None;
+ 
+     let mut bg_unlocked_frees: Vec<(backend_xnu_adreno::PreparedBoFree, bool)> = Vec::new();
+@@ -3849,7 +3849,7 @@
+     // Release `DeviceInner` BEFORE running any blocking kernel `BO_CPU_UNMAP`/`BO_FREE` ioctls!
+     drop(g);
+ 
+-    #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++    #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+     if let Some((connect, selector)) = tunnel_handle {
+         if !bg_unlocked_frees.is_empty() {
+             let _ = finish_unlocked_bo_frees(d, connect, selector, bg_unlocked_frees);
+@@ -3885,7 +3885,7 @@
+             }
+         }
+     }
+-    #[cfg(any(not(target_os = "macos"), test, feature = "host-mock"))]
++    #[cfg(any(not(any(target_os = "macos", target_os = "ios")), test, feature = "host-mock"))]
+     let _ = (bg_unlocked_frees, target_prep);
+ 
+     immediate_ret.unwrap_or((NM_V2_ERR_PLAN, NM_V2_DESTROY_FAILED))
+@@ -4295,7 +4295,7 @@
+         let mrt_pl = ext.map(|e| e.to_payload());
+         drop(g);
+ 
+-        #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+         {
+             let st = unsafe {
+                 nm_pm4_a740_compile_pso_draw_state(
+@@ -4314,7 +4314,7 @@
+                 NM_V2_ERR_EMIT
+             }
+         }
+-        #[cfg(not(all(target_os = "macos", not(test), not(feature = "host-mock"))))]
++        #[cfg(not(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock"))))]
+         {
+             let _ = (&pso_pl, &mrt_pl, &link, &ext2_opt);
+             // Non-macOS / `cargo test` deterministic mock (real C++ compiler is verified by
+@@ -4384,7 +4384,7 @@
+         let mrt_pl = ext.map(|e| e.to_payload());
+         drop(g);
+ 
+-        #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+         {
+             let st = unsafe {
+                 nm_pm4_a740_compile_pso_draw_state_binning(
+@@ -4403,7 +4403,7 @@
+                 NM_V2_ERR_EMIT
+             }
+         }
+-        #[cfg(not(all(target_os = "macos", not(test), not(feature = "host-mock"))))]
++        #[cfg(not(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock"))))]
+         {
+             let _ = (&pso_pl, &mrt_pl, &link, &ext2_opt);
+             if max_dwords < 4 {
+@@ -9951,7 +9951,7 @@
+         let mut plan_to_checkin: Option<CommandPlan> = None;
+         // Probe profiler env/trigger files strictly OUTSIDE `d.inner.lock()` so VFS `stat()`
+         // syscalls and `Instant::now()` never stall the Phase 1 critical section when profiling is off.
+-        #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+         let (prof_mode, prof_sub_range, pre_pid_trig, pre_global_trig) = {
+             static PROF_MODE: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+             let prof_mode = *PROF_MODE.get_or_init(|| {
+@@ -9991,7 +9991,7 @@
+             }
+             (prof_mode, sub_range, pre_pid, pre_global)
+         };
+-        #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+         let prof_t_plan = if prof_mode > 0u32
+             || prof_sub_range.is_some()
+             || pre_pid_trig.is_some()
+@@ -10001,11 +10001,11 @@
+         } else {
+             None
+         };
+-        #[cfg(not(all(target_os = "macos", not(test), not(feature = "host-mock"))))]
++        #[cfg(not(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock"))))]
+         let prof_t_plan: Option<std::time::Instant> = None;
+-        #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+         let pin_in_phase1 = d.wait_fence_handle.is_some();
+-        #[cfg(any(not(target_os = "macos"), test, feature = "host-mock"))]
++        #[cfg(any(not(any(target_os = "macos", target_os = "ios")), test, feature = "host-mock"))]
+         let pin_in_phase1 = false;
+         // v411: Checkout and reset `PrepareScratch` + `PreparedVecs` strictly OUTSIDE `d.inner.lock()`
+         // on the macOS tunnel path so Phase 1 only holds `d.inner` for the single-pass resolve+pin.
+@@ -10241,7 +10241,7 @@
+             } else {
+                 core::mem::take(&mut g.pending_lrz_invalidations)
+             };
+-            #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++            #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+             {
+                 static LRZ_DISABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+                 let lrz_disabled = *LRZ_DISABLED.get_or_init(|| {
+@@ -10457,7 +10457,7 @@
+             let mut prof_tok: Option<NmResourceToken> = None;
+             let mut prof_from_trigger = false;
+             let mut prof_trigger_path: Option<String> = None;
+-            #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++            #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+             {
+                 let prof_on = prof_mode > 0u32;
+                 let sub_idx = g.telemetry.submit_count;
+@@ -10556,7 +10556,7 @@
+                 }
+             }
+             let fb_adapt_cfg: ([u64; 16], u32, [u64; 16], u32, u64) = {
+-                #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++                #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+                 {
+                     if g.linear_fb_adapt.seen_candidate {
+                         // Reap completed async probe timestamps without blocking.
+@@ -10640,7 +10640,7 @@
+                         ([0u64; 16], 0u32, [0u64; 16], 0u32, 0u64)
+                     }
+                 }
+-                #[cfg(any(not(target_os = "macos"), test, feature = "host-mock"))]
++                #[cfg(any(not(any(target_os = "macos", target_os = "ios")), test, feature = "host-mock"))]
+                 {
+                     ([0u64; 16], 0u32, [0u64; 16], 0u32, 0u64)
+                 }
+@@ -10834,7 +10834,7 @@
+             d.checkin_plan(p);
+         }
+         let wire_buf = d.checkout_wire_buf();
+-        #[cfg(any(not(target_os = "macos"), test, feature = "host-mock"))]
++        #[cfg(any(not(any(target_os = "macos", target_os = "ios")), test, feature = "host-mock"))]
+         let _ = (
+             lrz_scratch_va,
+             lrz_scratch_bytes,
+@@ -10892,9 +10892,9 @@
+         let prof_ser_us = prof_t0.map_or(0u64, |t| t.elapsed().as_micros() as u64);
+         let prof_t1 = if prof_ts_va != 0 { Some(std::time::Instant::now()) } else { None };
+ 
+-        #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+         struct BorrowedPm4Guard(NmPm4SegmentedResult);
+-        #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+         impl Drop for BorrowedPm4Guard {
+             fn drop(&mut self) {
+                 unsafe {
+@@ -10902,7 +10902,7 @@
+                 }
+             }
+         }
+-        #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+         let borrowed_pm4 = {
+             static GMEM_IB2_ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+             let enable_ib2 = *GMEM_IB2_ENABLED.get_or_init(|| {
+@@ -11046,7 +11046,7 @@
+             }
+             BorrowedPm4Guard(seg_res)
+         };
+-        #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+         let fb_adapt_captured = {
+             let mut probes = [NmPm4LinearFbProbeEntry::default(); 16];
+             let mut saw_cand = 0u32;
+@@ -11055,7 +11055,7 @@
+             } as usize;
+             (saw_cand != 0, probes[..n].to_vec())
+         };
+-        #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+         let prof_captured = if prof_ts_va != 0 && frozen.command_count > 0 {
+             let mut entries = vec![NmPm4PassProfileEntry::default(); 512];
+             let mut total_slots = 0u32;
+@@ -11075,7 +11075,7 @@
+         } else {
+             None
+         };
+-        #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+         let seg_res = &borrowed_pm4.0;
+ 
+         // Return `wire_buf` right after emission; `recycled_vecs` & `scratch` are returned by
+@@ -11095,7 +11095,7 @@
+         let prof_t2 = if prof_ts_va != 0 { Some(std::time::Instant::now()) } else { None };
+         // Lock ordering: acquire `submit_ioctl_lock` BEFORE `d.inner` so we can release `d.inner`
+         // across the blocking kernel submit ioctl while preserving strict FIFO ring order.
+-        #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+         let _submit_ioctl_guard = if d.wait_fence_handle.is_some() {
+             match d.submit_ioctl_lock.lock() {
+                 Ok(guard) => Some(guard),
+@@ -11430,9 +11430,9 @@
+         // lease liveness IN PLACE on `frozen.leases` reusing `lease_ancestors_scratch` (zero heap
+         // allocs!). On macOS unlocked-ioctl submits with >=1 segment, fuse `active_leases += 1`
+         // pinning into the exact same pass (eliminating the separate `pin_prepared_leases` pass!).
+-        #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+         let pre_pin_leases = pin_in_phase1 || (d.wait_fence_handle.is_some() && seg_res.segment_count > 0);
+-        #[cfg(any(not(target_os = "macos"), test, feature = "host-mock"))]
++        #[cfg(any(not(any(target_os = "macos", target_os = "ios")), test, feature = "host-mock"))]
+         let pre_pin_leases = pin_in_phase1;
+         let prepared_submit = {
+             let mut inflight_err_leases: Option<metal_plan::ResourceLeaseSet> = None;
+@@ -11542,7 +11542,7 @@
+             }
+         }
+ 
+-        #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+         if seg_res.segment_count == 0
+             && !disable_empty_batch_elide
+             && g.last_submitted_fence > 0
+@@ -11580,7 +11580,7 @@
+             return NM_V2_OK;
+         }
+ 
+-        #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+         let fence = {
+             let submit_res = if seg_res.segment_count == 0 {
+                 // Empty batch: emit a minimal CP_NOP IB so fence ordering still advances cleanly.
+@@ -11695,7 +11695,7 @@
+                                 if let Ok(mut f) = std::fs::File::create(path) {
+                                     let _ = f.write_all(data);
+                                     let _ = f.sync_all();
+-                                    #[cfg(target_os = "macos")]
++                                    #[cfg(any(target_os = "macos", target_os = "ios"))]
+                                     {
+                                         use std::os::unix::io::AsRawFd;
+                                         unsafe {
+@@ -11730,7 +11730,7 @@
+                                 }
+                             }
+                             sync_write(&txt_path, info.as_bytes());
+-                            #[cfg(target_os = "macos")]
++                            #[cfg(any(target_os = "macos", target_os = "ios"))]
+                             if let Ok(df) = std::fs::File::open(dir) {
+                                 use std::os::unix::io::AsRawFd;
+                                 unsafe {
+@@ -11852,10 +11852,10 @@
+             };
+             submit_res
+         };
+-        #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+         let (fence, leases_already_pinned) = fence;
+ 
+-        #[cfg(any(not(target_os = "macos"), test, feature = "host-mock"))]
++        #[cfg(any(not(any(target_os = "macos", target_os = "ios")), test, feature = "host-mock"))]
+         let (fence, leases_already_pinned) = {
+             let nop = [0x7010_0001u32, 0u32];
+             match g
+@@ -11903,9 +11903,9 @@
+                 }
+             }
+             if leases_already_pinned {
+-                #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++                #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+                 lifecycle.commit_pinned_fast(prepared_submit, fence);
+-                #[cfg(any(not(target_os = "macos"), test, feature = "host-mock"))]
++                #[cfg(any(not(any(target_os = "macos", target_os = "ios")), test, feature = "host-mock"))]
+                 lifecycle.commit_pinned(registry, prepared_submit, fence);
+             } else {
+                 lifecycle.commit_prepared(registry, prepared_submit, fence);
+@@ -11958,7 +11958,7 @@
+         let prof_submit_us = prof_t3.map_or(0u64, |t| t.elapsed().as_micros() as u64);
+         let _ = (prof_ser_us, prof_emit_us, prof_clean_us, prof_submit_us, prof_clean_cnt, prof_clean_bytes, prof_lease_cnt, prof_cmd_cnt);
+         let _ = (prof_ts_va, prof_ts_cpu, prof_ts_tok, prof_submit_id, prof_from_trigger, &prof_trigger_path, &fb_adapt_cfg);
+-        #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+         {
+             if fb_adapt_captured.0 {
+                 g.linear_fb_adapt.seen_candidate = true;
+@@ -11970,7 +11970,7 @@
+                 g.linear_fb_adapt.pending = Some((fence.value, fb_adapt_captured.1));
+             }
+         }
+-        #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+         if let Some((entries, total_slots, b_start, b_end)) = prof_captured {
+             if let Some(ptok) = prof_ts_tok {
+                 drop(g);
+@@ -12278,7 +12278,7 @@
+         // 2) Lock-free RO status-page peek to skip kernel `WAIT_FENCE` when HW already retired it,
+         //    or immediately sleep in `wait_fence_tunnel_raw` without blocking `submit`/`alloc` threads.
+         // 3) Single post-wait `d.inner.lock()` that batch-retires all completed fences up to latest HW retired.
+-        #[cfg(all(target_os = "macos", not(test), not(feature = "host-mock")))]
++        #[cfg(all(any(target_os = "macos", target_os = "ios"), not(test), not(feature = "host-mock")))]
+         {
+             if d.retired_fence.load(Ordering::Acquire) >= fence_value {
+                 return NM_V2_OK;
+@@ -12448,7 +12448,7 @@
+             }
+         }
+ 
+-        #[cfg(any(not(target_os = "macos"), test, feature = "host-mock"))]
++        #[cfg(any(not(any(target_os = "macos", target_os = "ios")), test, feature = "host-mock"))]
+         {
+             if d.retired_fence.load(Ordering::Acquire) >= fence_value {
+                 return NM_V2_OK;
+--- /dev/null
++++ b/metal/compile.py
+@@ -0,0 +1,26 @@
++from pathlib import Path
++import os,sys,subprocess as sp
++P=Path(__file__).resolve().parent
++I=P.parents[4]
++R=I/'ref/breezeczz-UniXNU-caihong'
++W=I/'UniXNU-caihong/out/erhai-gpu-work'
++sys.path.insert(0,str(R/'scripts'))
++import build_pad_native_metal_r3 as r
++r.DRV=P/'PadNativeMetal'
++r.MESA_SRC=W/'mesa'
++r.MESA_MAC=W/'build'
++r.STAGE=P
++env=dict(os.environ,PAD_METAL_SDK=os.environ['SDKROOT'],PAD_METAL_BIN='/usr/bin',PAD_METAL_LLVM='/opt/homebrew/opt/llvm/bin')
++if __name__=='__main__':
++    if 'cpp' in sys.argv:
++        original=r.compile_parallel
++        def ios(jobs,env):
++            for c,_ in jobs:c[c.index('-target')+1]='arm64e-apple-ios27.0'
++            original([(c,o) for c,o in jobs if not o.exists() or o.stat().st_mtime < Path(c[c.index("-c")+1]).stat().st_mtime],env)
++        r.compile_parallel=ios
++        r.build_cpp_libs(env)
++    if 'objc' in sys.argv:
++        d=r.DRV
++        flags=['/usr/bin/clang++','-I',P/'display','-target','arm64e-apple-ios27.0','-isysroot',env['SDKROOT'],'-std=c++20','-O2','-DNDEBUG=1','-fno-exceptions','-fno-objc-exceptions','-fobjc-arc','-fstack-protector-strong','-DNM_V2_HAS_AIR_COMPILER=1','-DNM_V2_HAS_AIR_CACHE=1','-Wno-deprecated-declarations','-Wno-unused-parameter','-Wno-missing-field-initializers']
++        for inc in ['schema/include','cpp/pm4-a740/include','cpp/air-to-nir/include','objc/NativeAdrenoMetalV2']:flags+=['-I',d/inc]
++        sp.run(flags+['-c',d/'objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm','-o',P/'Plugin.o'],check=True)
+--- /dev/null
++++ b/metal/link.py
+@@ -0,0 +1,12 @@
++from compile import P,r,env,sp,Path
++import re
++exe=P/'NativeAdrenoMetal'
++linkmap=P/'NativeAdrenoMetal.map'
++args=['/usr/bin/clang++','-target','arm64e-apple-ios27.0','-isysroot',env['SDKROOT'],'-bundle','-Wl,-dead_strip',f'-Wl,-map,{linkmap}',P/'Plugin.o',P/'rust-auth.a',P/'libpm4_a740.a',P/'libair_to_nir.a',*[r.MESA_MAC/x for x in r.MESA_COMPILER_LIBS],'-lobjc','-lz','-lm']
++for fw in ['Foundation','CoreFoundation','Metal','IOSurface','IOKit','QuartzCore']:args+=['-framework',fw]
++sp.run(args+['-o',exe],check=True)
++assert re.search(rb'platform\s+IOS\b',sp.check_output(['xcrun','vtool','-show-build',exe]))
++assert b'arm64e' in sp.check_output(['file',exe])
++data=linkmap.read_text(errors='replace')
++for bad in ('libvulkan_freedreno','metal2vulkan','RustPacBoundary','_nmb_pac_call_x','vkCreateDevice','vkCreateInstance','tu_device','tu_cmd_buffer'):assert bad not in data,bad
++print(r.machine_authentication(Path(env['PAD_METAL_LLVM']),exe,env))
+--- /dev/null
++++ b/metal/bundle.py
+@@ -0,0 +1,46 @@
++from compile import P,I,R,r,env,Path,sp
++import json,hashlib,struct,runpy,re,sys,shutil,plistlib
++scripts=I/'UniXNU/scripts'
++base=P.parents[1]/'caihong-portrait-charge-bottom-20261216-0726/gpu-verified'
++name='NativeAdrenoMetal.bundle'
++b=P/name
++def sha(f):return hashlib.sha256(f.read_bytes()).hexdigest()
++def cd(f):return re.search(rb'^CDHash=([0-9a-f]{40})$',sp.check_output(['codesign','-dv','--verbose=4',f],stderr=sp.STDOUT),re.M)[1].decode()
++def modules(f):
++    raw=f.read_bytes()
++    n=struct.unpack_from('<I',raw)[0]
++    offsets=(*struct.unpack_from(f'<{n}I',raw,4),len(raw))
++    assert offsets[0]==4+4*n and list(offsets)==sorted(set(offsets))
++    return [raw[a:z] for a,z in zip(offsets,offsets[1:])]
++def ids(m):
++    v,n=struct.unpack_from('<I16xI',m)
++    assert v==2 and len(m)==24*(1+n)
++    return {m[i:i+20].hex() for i in range(24,len(m),24)}
++old=modules(base/'owner-trust.bundle')
++assert ids(old[-1])=={cd(base/name/f) for f in ('NativeAdrenoMetal','libvulkan_freedreno.dylib')}
++prefix=P/'trust-prefix.bundle'
++n=len(old)-1
++prefix.write_bytes(struct.pack(f'<{n+1}I',n,*[4+4*n+sum(map(len,old[:i])) for i in range(n)])+b''.join(old[:-1]))
++exe=b/'NativeAdrenoMetal'
++b.mkdir(exist_ok=True)
++shutil.copy2(P/exe.name,exe)
++sp.run(['xcrun','strip','-x',exe],check=True)
++info=plistlib.loads(r.INFO_PLIST.encode())
++info['MinimumOSVersion']=info.pop('LSMinimumSystemVersion')
++(b/'Info.plist').write_bytes(plistlib.dumps(info))
++meta=dict(target='ios27',backend='PadNativeMetal',upstream=sp.check_output(['git','-C',R,'rev-parse','HEAD'],text=True).strip(),pac=r.machine_authentication(Path(env['PAD_METAL_LLVM']),exe,env))
++assert meta['upstream']=='d6e55af82d1837190fa1b8ce22e22ba328f6c66d'
++assert all(x in exe.read_bytes() for x in [b'scanout_convert_ccw',b'scanout_opaque_ccw',b'cai-r3: first copy',b'NativeAdrenoMetal.publish'])
++(b/'gpu-build.json').write_text(json.dumps(meta,indent=2))
++sp.run(['codesign','--force','--sign','-','--pagesize','4096','--timestamp=none',b],check=True)
++sp.run(['codesign','--verify','--strict',b],check=True)
++trust=P/'owner-trust.bundle'
++sp.run([sys.executable,scripts/'trust-append-module.py',prefix,trust,cd(exe)],check=True)
++assert modules(trust)[:-1]==old[:-1] and ids(modules(trust)[-1])=={cd(exe)}
++addon=runpy.run_path(str(scripts/'addon-add-dir.py'))
++out=P/'gpuaddon.bin'
++files=[e for e in addon['read'](base/out.name) if not e[0].startswith('addons/'+name+'/')]
++files += [('addons/'+name+'/'+f.relative_to(b).as_posix(),0o755 if f==exe else 0o644,f.read_bytes()) for f in sorted(b.rglob('*')) if f.is_file()]
++addon['write'](out,files)
++assert addon['read'](out)==files
++(P/'bundle-verification.json').write_text(json.dumps(dict(**meta,plugin_cdhash=cd(exe),plugin_sha256=sha(exe),addon_sha256=sha(out),trust_sha256=sha(trust)),indent=2))
+--- /dev/null
++++ b/metal/auth.py
+@@ -0,0 +1,25 @@
++from compile import P,r,env,sp,Path
++from concurrent.futures import ThreadPoolExecutor
++llvm=Path(env['PAD_METAL_LLVM'])
++release=P/'PadNativeMetal/target/arm64e-apple-ios/release'
++archive=release/'libnative_metal_v2_ffi.a'
++work=P/'ir'
++work.mkdir(exist_ok=True)
++def member(pair):
++    i,name=pair
++    bc=release/'deps'/Path(name).with_suffix('.bc')
++    if not bc.exists():
++        raw=work/f'{i}.raw.o'
++        raw.write_bytes(sp.check_output([llvm/'llvm-ar','p',archive,name]))
++        bc=work/f'{i}.bc'
++        sp.run([llvm/'llvm-objcopy','--dump-section',f'__LLVM,__bitcode={bc}',raw,work/f'{i}.stripped.o'],check=True)
++    auth=work/f'{i}.auth.bc'
++    obj=work/f'{i}.o'
++    sp.run([P/'pac',bc,auth],check=True)
++    sp.run([llvm/'llc','-O=2','-filetype=obj','-relocation-model=pic',auth,'-o',obj],check=True)
++    print(name,r.machine_authentication(llvm,obj,env),flush=True)
++    return obj
++names=sp.check_output([llvm/'llvm-ar','t',archive],text=True).splitlines()
++assert names and len(names)==len(set(names))
++with ThreadPoolExecutor(6) as pool: objects=list(pool.map(member,enumerate(names)))
++sp.run([llvm/'llvm-ar','rcsD',P/'rust-auth.a',*objects],check=True)
+--- /dev/null
++++ b/metal/display/CaihongScanout.h
+@@ -0,0 +1,40 @@
++#pragma once
++#include "AdrenoMetal/GpuScanoutClient.h"
++
++static void caihongScanout(io_service_t port, id<MTLDevice> device) {
++    if (strcmp(getprogname(), "backboardd")) return;
++    static dispatch_once_t once;
++    dispatch_once(&once, ^{
++        io_connect_t connection = IO_OBJECT_NULL;
++        auto rc = IOServiceOpen(port, mach_task_self(), 0x4148, &connection);
++        if (rc) {
++            os_log_error(OS_LOG_DEFAULT,"cai-r3: display open failed %x",rc);
++            return;
++        }
++        dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE,0), ^{
++            io_connect_t link = connection;
++            gpuscanout::Transport transport = {&link,
++                [](void *ctx,uint32_t method,const void *in,size_t n,void *out,size_t len)->int {
++                    size_t actual = len;
++                    int status = IOConnectCallStructMethod(*(io_connect_t *)ctx,0x7000+method,in,n,out,len?&actual:nullptr);
++                    return status || actual == len ? status : kIOReturnBadArgument;
++                },
++                [](void *ctx,uint64_t *addr,uint64_t *len)->int {
++                    return IOConnectMapMemory64(*(io_connect_t *)ctx,0x5343,mach_task_self(),addr,len,0x101);
++                },nullptr};
++            gpuscanout::Stats stats{};
++            gpuscanout::Client client;
++            if (client.open(device,transport,&stats)) {
++                while (true) {
++                    @autoreleasepool {
++                        if (!client.serveOne(500)) break;
++                        if (stats.frames + stats.failures == 1 && !stats.timeouts)
++                            os_log(OS_LOG_DEFAULT,"cai-r3: first copy %d",stats.lastResult);
++                    }
++                }
++            }
++            os_log_error(OS_LOG_DEFAULT,"cai-r3: display stopped step=%d error=%x",stats.step,stats.error);
++            IOServiceClose(link);
++        });
++    });
++}

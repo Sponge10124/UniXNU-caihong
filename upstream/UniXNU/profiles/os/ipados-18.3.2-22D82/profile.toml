@@ -1,0 +1,183 @@
+["os"]
+"name" = "ipados-18.3.2-22D82"
+"arch" = "arm64e"
+"darwin" = "24.3.0"
+"xnu_version" = "11215.81.4"
+"xnu_revision" = "d4514f0bc1d3f944c22d92e68b646ac3fb40d452"
+"driverkit_tag" = "xnu-11215.81.4"
+"trustcache_tag" = "xnu-8796.101.5"
+"ios_version" = "18.3"
+"abi" = []
+
+
+["ipsw"]
+"product" = "iPad16,5"
+"version" = "18.3.2"
+"build" = "22D82"
+"device_class" = "j720ap"
+"chip_id" = 33074
+"board_id" = 12
+"fetch" = ["KernelCache", "DeviceTree", "StaticTrustCache", "Cryptex1,SystemTrustCache", "Cryptex1,AppTrustCache"]
+
+
+["kernel"]
+
+["kernel"."prelink"]
+"tool" = "kits/XnuPrelink/emit_prelink.py"
+"kernel" = "build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837/mach.development.bcm2837.unstripped.noctf"
+"kernelcache_sha256" = "b43f6f5cc5327c2b54d15f8f74a56130483661621c1dbe53ddcf61be3d6e200a"
+"slide" = "-0x1000000"
+# The AMFI wrapper (sub_fffffe00094855a0) that calls _initializeAppleMobileFileIntegrity (0xfffffe0009484c58) and returns 0.
+"early_security_init" = "com.apple.driver.AppleMobileFileIntegrity=0xfffffe00094855a0"
+"extra_args" = ["--fileset-reference", "build/xnu/fileset-reference/mach.release.bcm2837.unstripped.noctf", "--allow-missing"]
+"roots" = [
+  "com.apple.AppleFSCompression.AppleFSCompressionTypeZlib",
+  "com.apple.driver.AppleARMPlatform",
+  "com.apple.driver.AppleARMWatchdogTimer",
+  "com.apple.driver.AppleAudioClockLibs",
+  "com.apple.driver.AppleEffaceableStorage",
+  "com.apple.driver.AppleIISController",
+  "com.apple.driver.AppleM2ScalerCSCDriver",
+  "com.apple.driver.AppleMobileFileIntegrity",
+  "com.apple.driver.ApplePMGR",
+  "com.apple.driver.IODARTFamily",
+  "com.apple.filesystems.apfs",
+  "com.apple.iokit.CoreAnalyticsFamily",
+  "com.apple.iokit.IOAVFamily",
+  "com.apple.iokit.IOAudio2Family",
+  "com.apple.iokit.IOCECFamily",
+  "com.apple.iokit.IOCryptoAcceleratorFamily",
+  "com.apple.iokit.IOGPUFamily",
+  "com.apple.iokit.IOHDCPFamily",
+  "com.apple.iokit.IOMobileGraphicsFamily",
+  "com.apple.iokit.IOReportFamily",
+  "com.apple.iokit.IOSlowAdaptiveClockingFamily",
+  "com.apple.iokit.IOStorageFamily",
+  "com.apple.iokit.IOSurface",
+  "com.apple.kec.Libm",
+  "com.apple.kec.corecrypto",
+  "com.apple.kext.AppleMatch",
+  "com.apple.kext.CoreTrust",
+  "com.apple.security.AppleImage4",
+  "com.apple.security.sandbox",
+  "com.apple.iokit.IOHIDFamily",
+  "com.apple.iokit.IOHIDEventDriver",
+  "com.apple.iokit.IOUSBDeviceFamily",
+  "com.apple.driver.AppleUSBXDCI",
+  "com.apple.driver.AppleUSBDeviceMux",
+  "com.apple.iokit.IOUSBHostFamily",
+  "com.apple.driver.usb.AppleUSBXHCI",
+  "com.apple.driver.usb.AppleUSBHub",
+  "com.apple.driver.usb.AppleUSBHostCompositeDevice",
+  "com.apple.driver.usb.IOUSBHostHIDDevice",
+  "com.apple.iokit.IOUSBMassStorageDriver",
+  "com.apple.iokit.IOSCSIArchitectureModelFamily",
+  "com.apple.iokit.IOSCSIBlockCommandsDevice"
+]
+
+
+["adt"]
+
+["adt"."root"]
+
+["adt"."root"."string"]
+"model" = "iPad16,5"
+"target-type" = "J720"
+"target-sub-type" = "J720AP"
+"compatible" = "J720AP"
+
+
+["adt"."chosen"]
+
+["adt"."chosen"."string"]
+"osenvironment" = "main"
+"crypto-hash-method" = "sha2-384"
+
+
+["adt"."chosen"."u32"]
+"board-id" = 12
+"security-domain" = 1
+"certificate-production-status" = 0
+"effective-production-status-ap" = 0
+"certificate-security-mode" = 1
+"effective-security-mode-sep" = 1
+"amfi-only-platform-code" = 1
+
+
+["adt"."product"]
+
+["adt"."product"."string"]
+"model" = "J720AP"
+"product-name" = "iPad Pro 13-inch (M4)"
+"product-description" = "iPad Pro 13-inch (M4)"
+"artwork-device-idiom" = "pad"
+"compatible-device-fallback" = "iPad14,5"
+
+["adt"."product"."u32"]
+"artwork-device-subtype" = 2752
+"artwork-scale-factor" = 2
+"thin-bezel" = 1
+"udid-version" = 2
+
+
+# Apple open-source references pairing with Darwin 24.3.0 / xnu-11215.81.4 (iPadOS 18.3.2 / 22D82).
+[[source]]
+name = "IOStorageFamily"
+kind = "refer"
+git = "https://github.com/apple-oss-distributions/IOStorageFamily.git"
+ref = "IOStorageFamily-317.40.2"
+commit = "5edbc582753f9310ad0bbb9b16b7d45a9cdf666a"
+
+[[source]]
+name = "IOHIDFamily"
+kind = "refer"
+git = "https://github.com/apple-oss-distributions/IOHIDFamily.git"
+ref = "IOHIDFamily-2104.80.4"
+commit = "ec13c5457ddb18de2a14073951462e4d84a4a8ea"
+
+[[source]]
+name = "libplatform"
+kind = "refer"
+git = "https://github.com/apple-oss-distributions/libplatform.git"
+ref = "libplatform-340.60.2"
+commit = "d5bace952af6bd86f0359af0b92eab3d1f84e55c"
+
+[[source]]
+name = "libdispatch"
+kind = "refer"
+git = "https://github.com/apple-oss-distributions/libdispatch.git"
+ref = "libdispatch-1504.60.7"
+commit = "e42eb86c3591affd189c1db786429008f231c864"
+
+[[source]]
+name = "AvailabilityVersions"
+kind = "refer"
+git = "https://github.com/apple-oss-distributions/AvailabilityVersions.git"
+ref = "AvailabilityVersions-141.1"
+commit = "933f9360f1b70dfbda5548386a3d65e0358b4f7d"
+
+[[source]]
+name = "libpthread"
+kind = "refer"
+git = "https://github.com/apple-oss-distributions/libpthread.git"
+ref = "libpthread-535"
+commit = "c032e0b076700a0a47db75528a282b8d3a06531a"
+
+
+[userdata]
+windows = [
+  { name = "OS", component = "OS" },
+  { name = "SystemOS", component = "Cryptex1,SystemOS", optional = true }
+]
+
+[root]
+# Decrypted raw APFS disk images from iPad_Pro_M4_18.3.2_22D82_Restore.ipsw
+os_volume_uuid = "FFC8663E-1B08-4E9B-BB96-36CF5E4B4C59"
+os_image_sha256 = "d96a84f0bfae179b85e26da2e4c632e810f31621bfc1a367401cb2da8c3ad8cb"
+systemos_volume_uuid = "CD8BF01E-24DC-46E7-A84F-BDA3BA20783B"
+systemos_image_sha256 = "1c53d18ac2085af68b72097d5200e01aec397576dab3dbde5ce2dc6776ae04d8"
+app_volume_uuid = "73D7A6D1-F24B-4682-AD20-615F5FFD0D32"
+app_image_sha256 = "d2bf33792d20c6fb6c789e2b535dd8543fad7283416cd29f42298badba70cf31"
+
+[payload.adt]
+root_match_volume_uuid = "FFC8663E-1B08-4E9B-BB96-36CF5E4B4C59"

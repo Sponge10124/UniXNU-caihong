@@ -1,0 +1,40 @@
+graphName speaker_general
+
+; I/O
+in in
+out out
+
+; Boxes
+box NFP nfnp 1 1 ; Non Finite Protection
+box AUVolumeTaper (aufx volt appl) 1 1
+
+; Formats
+format inputFormat (48000 2)
+format outputFormat (48000 2)
+
+; Wires
+wire (in 0) (NFP 0) inputFormat
+wire (NFP 0) (AUVolumeTaper 0) inputFormat
+wire (AUVolumeTaper 0) (out 0) outputFormat
+
+; Parameters
+param vtmt 0
+wireGraphParam vtmt (AUVolumeTaper 0 0 0)
+
+param vtrm 0
+wireGraphParam vtrm (AUVolumeTaper 1 0 0)
+
+param vtsu 0.1
+wireGraphParam vtsu (AUVolumeTaper 2 0 0)
+
+param vtsd 0.2
+wireGraphParam vtsd (AUVolumeTaper 3 0 0)
+
+param vtvs 1.0
+wireGraphParam vtvs (AUVolumeTaper 4 0 0)
+
+param vtcs 0 out
+wireGraphParam vtcs (AUVolumeTaper 101 0 0)
+
+param vtir 0 out
+wireGraphParam vtir (AUVolumeTaper 102 0 0)

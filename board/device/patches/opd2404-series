@@ -1,0 +1,5 @@
+opd2404/opd2404-native-16k.patch
+opd2404/opd2404-secondary-ttbr-clean.patch
+opd2404/opd2404-scanout-memory.patch
+opd2404/opd2404-rtc-readiness.patch
+opd2404/opd2404-stack-alignment-interface.patch

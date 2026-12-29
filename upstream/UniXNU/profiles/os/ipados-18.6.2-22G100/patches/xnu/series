@@ -1,0 +1,2 @@
+# OS patch paths for xnu-11417.140.69 (Darwin 24.6.0 / iPadOS 18.6.2 22G100), one per line.
+# Native 16 KiB arm64e patch series to be populated from Darwin 24 audit.

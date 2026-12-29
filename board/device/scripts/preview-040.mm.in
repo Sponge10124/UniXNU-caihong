@@ -1,0 +1,536 @@
+#import <Foundation/Foundation.h>
+#include <algorithm>
+#include <atomic>
+#include <array>
+#include <cassert>
+#include <cstdio>
+#include "NativeMetalV2FFI.h"
+
+#define OPD_RUNTIME_034 1
+#define OPD_RUNTIME_036 1
+#define OPD_RUNTIME_037 1
+#define OPD_RUNTIME_038 1
+#define OPD_RUNTIME_039 1
+#define OPD_RUNTIME_040 1
+#include "OpdPreview039.h"
+#define NMV2_LOCK(ptr) if (true)
+enum : unsigned { MTLCommandBufferStatusCommitted = 2 };
+#define NMV2_LOCK_RAW(lock) if (true)
+#define os_log(handle, fmt, ...) ((void)sizeof(std::printf(fmt, __VA_ARGS__)))
+enum : unsigned {
+    NM_VTX_FMT_FLOAT4 = 4,
+    NM_VTX_FMT_FLOAT2 = 2,
+    NM_VTX_FMT_HALF4 = 7,
+    NM_PRIM_TRIANGLE_LIST = 3,
+    NM_INDEX_TYPE_UINT16 = 0,
+    NM_INDEX_TYPE_UINT32 = 1,
+    kNMV2MaxComputeBufferSlots = 32,
+    MTLResourceStorageModeMask = 0xf0,
+    MTLResourceStorageModeShared = 0
+};
+struct MTLViewport {
+    double originX, originY, width, height;
+};
+static bool nm_v2_is_cai_backboard() { return !strcmp(getprogname(), "backboardd"); }
+struct Surface {
+    CFStringRef name;
+};
+static const unsigned kIOSurfaceName = 0;
+static CFTypeRef IOSurfaceCopyValue(const Surface *s, unsigned) {
+    return s->name ? CFRetain(s->name) : nullptr;
+}
+@interface Desc : NSObject
+@property unsigned pixelFormat, usage;
+@end
+@implementation Desc
+@end
+@interface NMV2Texture : NSObject {
+  @public
+    unsigned _rotation, _gpuRotMode, _cachedA740Descriptor[2], _bytesPerRow;
+    Surface *_iosurface;
+    bool _iosurfaceShadowRoot, _framebufferOnly;
+    std::atomic<unsigned> _cachedA740DescState;
+    uint64_t _cachedA740DescGpuVa;
+    NmV2ResourceInfo _res;
+    Desc *_desc;
+}
+@property(copy) NSString *label;
+@end
+@implementation NMV2Texture
+@end
+@interface NMV2Buffer : NSObject {
+  @public
+    bool _isArgumentBuffer, _iosurface, _backingPurged;
+    unsigned _options;
+    uint64_t _length;
+    NmV2ResourceInfo _res;
+}
+@end
+@implementation NMV2Buffer
+@end
+@interface NMV2TransientBO : NMV2Buffer
+@end
+@implementation NMV2TransientBO
+@end
+@interface NMV2CommandBuffer : NSObject {
+  @public
+    unsigned attempts, fail;
+    uint8_t scratch[1024];
+    NMV2TransientBO *_dataArenaChunk;
+    uint64_t _dataArenaOffset;
+    void *_batch;
+    unsigned _status;
+    BOOL _committedFlag, _finished;
+}
+- (NMV2TransientBO *)_allocDataArenaSlice:(const void *)src
+                                  byteLen:(size_t)len
+                               allocBytes:(size_t)bytes
+                                outOffset:(uint64_t *)offset;
+@end
+@implementation NMV2CommandBuffer
+- (NMV2TransientBO *)_allocDataArenaSlice:(const void *)src
+                                  byteLen:(size_t)len
+                               allocBytes:(size_t)bytes
+                                outOffset:(uint64_t *)offset {
+    ++attempts;
+    assert(len == 192 && bytes == 192);
+    if (fail == 1)
+        return nil;
+    *offset = fail == 3 ? 0x100000000ull : 256;
+    memcpy(scratch + 256, src, len);
+    _dataArenaChunk = [NMV2TransientBO new];
+    _dataArenaChunk->_res = {
+        fail == 2 ? 0ull : 111ull, 222, 33, 44, 4096, sizeof scratch, scratch, 0, 0};
+    _dataArenaOffset = 256 + bytes;
+    return _dataArenaChunk;
+}
+@end
+@interface NMV2RenderPipelineState : NSObject {
+  @public
+    unsigned _vertexBindingCount, _vertexAttrCount, _fsHasBindingReflection,
+        _vsHasBindingReflection, _fsUsesArgbufSlots, _vsUsesArgbufSlots, _fsRwTexSlotMaskLo,
+        _fsUsedTexSlotMaskLo, _fsColorWriteMask, _vsRwBufSlotMask, _vertexBindingSlotMap[1];
+    NmV2VertexAttrDesc _vertexAttrs[3];
+}
+@end
+@implementation NMV2RenderPipelineState
+@end
+struct Slots {
+    MTLViewport viewports[1];
+    NMV2Texture *fragmentTextures[4];
+    NMV2Buffer *vertexBuffers[32];
+    uint64_t vertexOffsets[32];
+};
+@interface NMV2RenderCommandEncoder : NSObject {
+  @public
+    unsigned _renderWidth, _renderHeight, _fsTexMaskLo, _viewportCount, _viewportTransformEnabled;
+    Slots *_slots;
+    NMV2RenderPipelineState *_pipeline;
+    NMV2CommandBuffer *_cmdBuf;
+    NMV2Texture *_colorAttachments[1];
+    opdpreview039::Card _opdHome039;
+    opdpreview039::Pending _opdPending040;
+    BOOL _ended;
+}
+@end
+@implementation NMV2RenderCommandEncoder
+@end
+/*BODY*/
+static bool prepare(NMV2RenderCommandEncoder *self, NMV2DrawTail *drawTail, NmV2DrawBundle &bnd,
+                    NmV2VertexBindingDesc *vbBindings, uint64_t *vbSizes,
+                    bool preparedVertexBuffers) {
+    const unsigned _renderWidth = self->_renderWidth, _renderHeight = self->_renderHeight;
+    preparedVertexBuffers = preparedVertexBuffers || opdRebind040(self, drawTail);
+    /*GATE*/
+    return posterBinding036;
+}
+static NSString *lock3 = @"SNAPSHOT_GALLERY_WITH_COMPLICATIONS-dC(b[{{0, 0}, {1060, "
+                         @"1500}}]-s[2.000000]-o[3]-ui[1]-ax[0]-s[0])";
+static NSString *lock4 = @"SNAPSHOT_GALLERY_WITH_COMPLICATIONS-dC(b[{{0, 0}, {1060, "
+                         @"1500}}]-s[2.000000]-o[4]-ui[2]-ax[0]-s[0])";
+static NSString *unlock3 = @"SNAPSHOT_SWITCHER_UNLOCKED_FULLQUALITY-dC(b[{{0, 0}, {1060, "
+                           @"1500}}]-s[2.000000]-o[3]-ui[1]-ax[0]-s[0])";
+enum Binding { Original = 0, Identity = 1, Left = 3, Right = 4 };
+static unsigned tried, turned, pending;
+using Vertices = std::array<uint8_t, 192>;
+// Independent expected UV bytes: permute the original four corners.
+static Vertices rotated(const Vertices &src, Binding pose) {
+    auto out = src;
+    if (pose != Identity) {
+        assert(pose == Left || pose == Right);
+        for (unsigned j = 0; j < 4; ++j)
+            memcpy(&out[j * 48 + 16], &src[((j + (pose == Left ? 1 : 3)) % 4) * 48 + 16], 8);
+    }
+    return out;
+}
+// Quad vertices begin at a nonzero element and both buffers have a byte
+// offset. The arena binding must rebase indices onto a four-vertex copy.
+struct Fixture {
+    Slots slots{};
+    NMV2RenderCommandEncoder *e = [NMV2RenderCommandEncoder new];
+    NMV2RenderPipelineState *p = [NMV2RenderPipelineState new];
+    NMV2Texture *src = [NMV2Texture new], *dst = [NMV2Texture new];
+    NMV2Buffer *vb = [NMV2Buffer new], *ib = [NMV2Buffer new];
+    NMV2DrawTail d{};
+    std::array<uint8_t, 448> v{};
+    std::array<uint8_t, 64> ix{};
+    Surface a{}, b{};
+    static constexpr unsigned base = 7, vOffset = 64, first = 3, start = vOffset + first * 48,
+                              slot = 2;
+    Fixture(bool producer, bool wide) {
+        e->_slots = &slots;
+        e->_pipeline = p;
+        e->_cmdBuf = [NMV2CommandBuffer new];
+        e->_cmdBuf->_batch = &slots;
+        memset(e->_cmdBuf->scratch, 0xa5, sizeof(e->_cmdBuf->scratch));
+        e->_renderWidth = producer ? 1000 : 3000;
+        e->_renderHeight = producer ? 707 : 2120;
+        e->_fsTexMaskLo = 8;
+        e->_viewportCount = e->_viewportTransformEnabled = 1;
+        slots.viewports[0] = {0, 0, double(e->_renderWidth), double(e->_renderHeight)};
+        slots.fragmentTextures[3] = src;
+        e->_colorAttachments[0] = dst;
+        src->_cachedA740DescState = 2;
+        src->_cachedA740DescGpuVa = src->_res.gpu_va = 4096;
+        src->_iosurface = producer ? nullptr : &a;
+        dst->_iosurface = &b;
+        src->_desc = [Desc new];
+        src->_desc.pixelFormat = 80;
+        dst->_desc = [Desc new];
+        dst->_desc.pixelFormat = 80;
+        dst->_desc.usage = 4;
+        dst->_bytesPerRow = producer ? 4032 : 12032;
+        dst->_framebufferOnly = !producer;
+        p->_vertexBindingCount = p->_fsHasBindingReflection = p->_vsHasBindingReflection =
+            p->_fsColorWriteMask = 1;
+        p->_vertexAttrCount = 3;
+        p->_fsUsedTexSlotMaskLo = 8;
+        p->_vertexBindingSlotMap[0] = slot;
+        p->_vertexAttrs[0] = {0, 0, NM_VTX_FMT_FLOAT4, 0};
+        p->_vertexAttrs[1] = {0, 16, NM_VTX_FMT_FLOAT2, 1};
+        p->_vertexAttrs[2] = {0, 32, NM_VTX_FMT_HALF4, 2};
+        slots.vertexBuffers[slot] = vb;
+        slots.vertexOffsets[slot] = vOffset;
+        vb->_length = vb->_res.size_bytes = v.size();
+        vb->_res.cpu_ptr = v.data();
+        ib->_length = ib->_res.size_bytes = ix.size();
+        ib->_res.cpu_ptr = ix.data();
+        d.flags = NM_V2_DRAW_BUNDLE_DRAW_INDEXED;
+        d.draw_count = 6;
+        d.draw_prim_type = NM_PRIM_TRIANGLE_LIST;
+        d.draw_instance_count = 1;
+        d.draw_index_type = wide ? 1 : 0;
+        d.draw_idx_offset = 8;
+        d.draw_idx_buf = ib;
+        d.draw_vertex_offset = int(first) - int(base);
+        const unsigned tri[] = {0, 1, 2, 0, 2, 3};
+        for (unsigned j = 0; j < 6; ++j) {
+            unsigned z = tri[j] + base;
+            memcpy(ix.data() + 8 + (wide ? 4 : 2) * j, &z, wide ? 4 : 2);
+        }
+        rect(producer ? 'P' : 'L');
+    }
+    void rect(char type, float dx = 0, float dy = 0, float scale = 1) {
+        const bool isHome = type == 'H', prod = type == 'P';
+        src->_cachedA740Descriptor[1] = isHome ? (1000u | (707u << 15)) : (2120u | (3000u << 15));
+        const float x = prod ? 0 : (isHome ? 1922 : 1372), y = prod ? 0 : 355,
+                    w = prod ? 1000 : 534, h = prod ? 707 : 377;
+        const float uv[][2] = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
+        for (unsigned j = 0; j < 4; ++j) {
+            uint8_t *q = &v[start + j * 48];
+            memset(q, 0x30 + j, 48);
+            float pos[] = {x + dx + w * scale * uv[j][0], y + dy + h * scale * uv[j][1]};
+            memcpy(q, pos, 8);
+            memcpy(q + 16, uv[j], 8);
+        }
+    }
+    Vertices vertices() const {
+        Vertices result;
+        memcpy(result.data(), v.data() + start, result.size());
+        return result;
+    }
+    void verifySlice(const Vertices &ref) const {
+        auto &buf = e->_cmdBuf->scratch;
+        if (memcmp(buf + 256, ref.data(), ref.size())) {
+            fprintf(stderr, "Mismatch at binding %u in replay\n", tried);
+            for (unsigned i = 0; i < ref.size(); i++)
+                if (buf[i + 256] != ref[i]) {
+                    fprintf(stderr, "byte %u = %x, expected %x\n", i, buf[i + 256], ref[i]);
+                    break;
+                }
+        }
+        assert(!memcmp(buf + 256, ref.data(), ref.size()));
+        for (unsigned j = 0; j < sizeof(buf); ++j)
+            if (j < 256 || j >= 256 + ref.size())
+                assert(buf[j] == 0xa5);
+    }
+    void check(Binding pose, bool prepared = true) {
+        ++tried;
+        const auto v0 = v;
+        const auto ix0 = ix;
+        NmV2VertexBindingDesc vbDesc{19, 21, 23, 24, vOffset, 48, 0};
+        uint64_t bound = v.size() - vOffset;
+        NmV2DrawBundle bnd{};
+        bnd.vertex_bindings = &vbDesc;
+        bnd.vertex_binding_sizes = &bound;
+        bnd.draw_vertex_offset = d.draw_vertex_offset;
+        const auto clean = vbDesc;
+        auto snap = bnd;
+        bool result = prepare(e, &d, bnd, &vbDesc, &bound, prepared);
+        if (result != bool(pose))
+            fprintf(stderr, "binding check %u expected %u, got %u\n", tried, unsigned(pose),
+                    unsigned(result));
+        assert(result == bool(pose) && v0 == v && ix0 == ix);
+        if (pose) {
+            if (pose == Identity)
+                ++pending;
+            else
+                ++turned;
+            assert(bnd.vertex_bindings->token_id == 111 && vbDesc.token_generation == 222 &&
+                   vbDesc.token_kind == 33 && vbDesc.token_flags == 44);
+            assert(vbDesc.offset == 256 && vbDesc.stride == 48 && !vbDesc.per_instance &&
+                   *bnd.vertex_binding_sizes == 192);
+            snap.draw_vertex_offset = -int(base);
+            verifySlice(rotated(vertices(), pose));
+        } else {
+            assert(!memcmp(&vbDesc, &clean, sizeof clean) && bound == v.size() - vOffset);
+        }
+        assert(!memcmp(&bnd, &snap, sizeof snap));
+    }
+};
+static void posterTests(bool wide) {
+    Fixture f(true, wide);
+    f.check(Left);
+    f.check(Original, false);
+    f.b.name = (__bridge CFStringRef)lock4;
+    f.check(Right);
+    f.dst.label = lock3;
+    f.check(Original);
+    f.dst.label = nil;
+    f.b.name = nullptr;
+    f.dst->_bytesPerRow = 4096;
+    f.check(Original);
+    f.dst->_bytesPerRow = 4032;
+    f.src->_iosurface = &f.a;
+    f.check(Original);
+}
+
+static void drawOrderTests(bool wide, bool prepared) {
+    Fixture homeFirst(false, wide);
+    homeFirst.rect('H');
+    homeFirst.check(Original, prepared);
+    assert(homeFirst.e->_opdHome039.w == 534);
+    homeFirst.rect('L');
+    homeFirst.check(Left, prepared);
+    assert(homeFirst.e->_cmdBuf->attempts == 1);
+
+    Fixture lockFirst(false, wide);
+    const auto lock = lockFirst.vertices();
+    lockFirst.check(Identity, prepared);
+    lockFirst.rect('H');
+    lockFirst.check(Original, prepared);
+    lockFirst.verifySlice(rotated(lock, Left));
+    assert(lockFirst.e->_cmdBuf->attempts == 1);
+    // A repeat home draw must not rotate the same four UVs a second time.
+    lockFirst.check(Original, prepared);
+    lockFirst.verifySlice(rotated(lock, Left));
+}
+
+static void unrelatedTests(bool wide) {
+    // Two encoders can share a command buffer and draw to the same surface.
+    Fixture isolated(false, wide), other(false, wide);
+    isolated.check(Identity);
+    other.e->_cmdBuf = isolated.e->_cmdBuf;
+    other.e->_colorAttachments[0] = isolated.dst;
+    other.rect('H');
+    other.check(Original);
+    isolated.verifySlice(isolated.vertices());
+
+    Fixture small(false, wide);
+    small.rect('L', 0, 0, .5f);
+    small.check(Original);
+    Fixture large(false, wide);
+    large.rect('L', 0, 0, 1.5f);
+    large.check(Original);
+
+    Fixture tagged(false, wide);
+    tagged.src.label = lock4;
+    tagged.check(Right);
+    tagged.src.label = lock3;
+    tagged.check(Left);
+    tagged.rect('H');
+    tagged.check(Original);
+    tagged.rect('L');
+    tagged.src.label = unlock3;
+    tagged.check(Original);
+    tagged.src.label = lock3;
+    tagged.a.name = (__bridge CFStringRef)lock4;
+    tagged.check(Original);
+    tagged.src.label = @"SNAPSHOT_X";
+    tagged.a.name = nullptr;
+    tagged.check(Original);
+    Fixture wrong(false, wide);
+    wrong.src.label = unlock3;
+    wrong.check(Original);
+    wrong.src.label = @"SNAPSHOT_X";
+    wrong.check(Original);
+    assert(wrong.e->_cmdBuf->attempts == 0);
+
+    for (unsigned miss = 0; miss < 4; ++miss) {
+        Fixture f(false, wide);
+        f.check(Identity);
+        const auto lock = f.vertices();
+        if (miss == 0)
+            f.rect('H', 150);
+        if (miss == 1)
+            f.rect('H', 0, 9);
+        if (miss == 2)
+            f.rect('H', 0, 0, .5f);
+        if (miss == 3) {
+            f.rect('H');
+            f.src->_cachedA740Descriptor[1] = 128u | (128u << 15);
+            assert(!opdRebind040(f.e, &f.d));
+        }
+        f.check(Original, false);
+        f.verifySlice(lock);
+    }
+}
+
+static void staleTests(bool wide) {
+    // Invalidate one aspect of an existing allocation before its companion
+    // arrives. Keep the old bytes live to catch writes through a stale pointer.
+    for (unsigned fault = 0; fault < 12; ++fault) {
+        Fixture f(false, wide);
+        const auto lock = f.vertices();
+        f.check(Identity);
+        NMV2CommandBuffer *cmd = f.e->_cmdBuf;
+        NMV2TransientBO *old = cmd->_dataArenaChunk;
+        switch (fault) {
+        case 0:
+            cmd->_dataArenaChunk = nil;
+            break;
+        case 1:
+            cmd->_dataArenaChunk = [NMV2TransientBO new];
+            cmd->_dataArenaChunk->_res = old->_res;
+            ++cmd->_dataArenaChunk->_res.token_id;
+            break;
+        case 2:
+            ++old->_res.token_generation;
+            break;
+        case 3:
+            cmd->_status = MTLCommandBufferStatusCommitted;
+            break;
+        case 4:
+            cmd->_committedFlag = YES;
+            break;
+        case 5:
+            cmd->_finished = YES;
+            break;
+        case 6:
+            f.e->_ended = YES;
+            break;
+        case 7:
+            cmd->_batch = &f.d;
+            break;
+        case 8:
+            old->_res.size_bytes = 256 + 191;
+            break;
+        case 9:
+            old->_res.cpu_ptr = nullptr;
+            break;
+        case 10:
+            f.e->_opdPending040.offset = UINT64_MAX - 40;
+            break;
+        case 11:
+            cmd->_batch = nullptr;
+            break;
+        }
+        f.rect('H');
+        f.check(Original);
+        f.verifySlice(lock);
+    }
+}
+
+static void failureTests(bool producer, bool wide) {
+    for (unsigned fail = 1; fail <= 11; ++fail) {
+        Fixture f(producer, wide);
+        switch (fail) {
+        case 1:
+        case 2:
+        case 3:
+            f.e->_cmdBuf->fail = fail;
+            break;
+        case 4:
+            f.ib->_length = 9;
+            break;
+        case 5:
+            f.vb->_length = Fixture::start + 191;
+            break;
+        case 6:
+            f.d.draw_index_type = 7;
+            break;
+        case 7:
+            f.d.draw_vertex_offset = -20;
+            break;
+        case 8:
+            f.vb->_backingPurged = true;
+            break;
+        case 9:
+            f.ib->_backingPurged = true;
+            break;
+        case 10:
+            f.src->_gpuRotMode = 3;
+            break;
+        case 11:
+            float t = 0.125;
+            memcpy(&f.v[Fixture::start + 16], &t, 4);
+            break;
+        }
+        f.check(Original);
+        assert(f.e->_cmdBuf->attempts == unsigned(fail <= 3));
+        if (fail <= 3) {
+            f.e->_cmdBuf->fail = 0;
+            if (!producer) {
+                auto lock = f.vertices();
+                f.rect('H');
+                f.check(Original);
+                if (fail != 1)
+                    f.verifySlice(lock);
+                f.rect('L');
+            }
+            f.check(Left);
+        }
+    }
+}
+
+int main(int argc, char **argv) {
+    @autoreleasepool {
+        assert(argc == 2 && !strcmp(getprogname(), argv[1]));
+        const bool producer = !strcmp(getprogname(), "PosterBoard");
+        for (bool wide : {false, true}) {
+            if (producer) {
+                posterTests(wide);
+            } else if (nm_v2_is_cai_backboard()) {
+                drawOrderTests(wide, true);
+                drawOrderTests(wide, false);
+                unrelatedTests(wide);
+                staleTests(wide);
+            } else {
+                Fixture f(true, wide);
+                f.check(Original);
+                Fixture g(false, wide);
+                g.src.label = lock3;
+                g.check(Original, false);
+                g.check(Original);
+                continue;
+            }
+            failureTests(producer, wide);
+        }
+        printf("PASS 040 %s, %u bindings, %u direct turns, %u identity copies, client buffers "
+               "preserved\n",
+               argv[1], tried, turned, pending);
+        if (nm_v2_is_cai_backboard())
+            puts("PASS 040 both pair orders, reused vertex bindings, isolation, failed "
+                 "allocations, stale arenas and command buffers");
+    }
+}

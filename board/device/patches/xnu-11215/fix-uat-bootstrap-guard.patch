@@ -1,0 +1,14 @@
+diff --git a/osfmk/arm/pmap/pmap.c b/osfmk/arm/pmap/pmap.c
+index b24a915..d1f25b6 100644
+--- a/osfmk/arm/pmap/pmap.c
++++ b/osfmk/arm/pmap/pmap.c
+@@ -2405,7 +2405,9 @@ pmap_bootstrap(
+ 	/**
+ 	 * Bootstrap any necessary UAT data structures and values needed from the device tree.
+ 	 */
++#if defined(APPLE_ARM64_ARCH_FAMILY)
+ 	uat_bootstrap();
++#endif
+ 
+ 
+ 	/**

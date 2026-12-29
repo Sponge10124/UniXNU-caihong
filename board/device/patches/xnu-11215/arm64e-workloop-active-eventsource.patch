@@ -1,0 +1,16 @@
+diff --git a/iokit/Kernel/IOWorkLoop.cpp b/iokit/Kernel/IOWorkLoop.cpp
+index 1d93f46..a050a19 100644
+--- a/iokit/Kernel/IOWorkLoop.cpp
++++ b/iokit/Kernel/IOWorkLoop.cpp
+@@ -706,6 +706,11 @@ IOWorkLoop::eventSourcePerformsWork(IOEventSource *inEventSource)
+ 		result = false;
+ 	} else if (IOEventSource::kActive & inEventSource->flags) {
+ 		result = true;
++#if __has_feature(ptrauth_member_function_pointer_type_discrimination)
++	} else if (OSDynamicCast(IOInterruptEventSource, inEventSource) ||
++	    inEventSource->metaCast("AppleUSBRequestCompleter")) {
++		result = true;
++#endif
+ 	} else if (controlG) {
+ 		void *  ptr1;
+ 		void *  ptr2;

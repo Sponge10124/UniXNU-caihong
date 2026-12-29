@@ -1,0 +1,24 @@
+# Reference upstream companion commits for OPD2404 (caihong) iPadOS 18.6.2 (22G100).
+# Required UniXNU / breezeczz-caihong / QcaBluetooth trees are bundled under upstream/
+# with OPD2404 22G100 profiles and patches pre-applied; this file pins the reference commits.
+
+[companion.unixnu_sheng_reference]
+repository = "UniXNU/UniXNU-sheng"
+commit = "82b9ecf61bb4"
+
+[companion.unixnu_sm8550_common]
+repository = "UniXNU/UniXNU-sm8550-common"
+commit = "a9f45dc60c035084b95463781538380f4c3606c9"
+
+[companion.unixnu_pong_reference]
+repository = "AGXMX666/UniXNU-pong"
+commit = "ffdad781cb16"
+
+[companion.qca_bluetooth]
+repository = "UniXNU/QcaBluetooth"
+commit = "2e10ce0cb328"
+
+[companion.xnu_darwin24]
+repository = "apple-oss-distributions/xnu"
+version = "xnu-11417.140.69"
+commit = "43a90889846e00bfb5cf1d255cdc0a701a1e05a4"

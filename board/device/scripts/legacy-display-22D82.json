@@ -1,0 +1,2349 @@
+{
+  "kernelcache_sha256": "b43f6f5cc5327c2b54d15f8f74a56130483661621c1dbe53ddcf61be3d6e200a",
+  "collection_slide": "0x1f000000000",
+  "vtable": "0xfffffe0007fbf270",
+  "instance_size": "0x1980",
+  "base_slots": 168,
+  "pure_target": "0xfffffe0008781f58",
+  "family_text": [
+    "0xfffffe000a235c20",
+    "0xfffffe000a256b78"
+  ],
+  "slots": [
+    [
+      "0xfffffe000a245b18",
+      "0x3771"
+    ],
+    [
+      "0xfffffe000a245b20",
+      "0x56b7"
+    ],
+    [
+      "0xfffffe00087491d4",
+      "0xbaa2"
+    ],
+    [
+      "0xfffffe00087491c8",
+      "0x3607"
+    ],
+    [
+      "0xfffffe0008749198",
+      "0x2e4a"
+    ],
+    [
+      "0xfffffe0008749168",
+      "0x3a87"
+    ],
+    [
+      "0xfffffe0008748fbc",
+      "0x89a9"
+    ],
+    [
+      "0xfffffe000a245b28",
+      "0xfffc"
+    ],
+    [
+      "0xfffffe0008745ba4",
+      "0xfc74"
+    ],
+    [
+      "0xfffffe0008748f30",
+      "0x5635"
+    ],
+    [
+      "0xfffffe0008748f00",
+      "0xbe60"
+    ],
+    [
+      "0xfffffe0008748db0",
+      "0x32e5"
+    ],
+    [
+      "0xfffffe00087a2e44",
+      "0x9209"
+    ],
+    [
+      "0xfffffe0008748da4",
+      "0x4a6a"
+    ],
+    [
+      "0xfffffe000a2461dc",
+      "0xedc5"
+    ],
+    [
+      "0xfffffe00087c4b54",
+      "0x5c68"
+    ],
+    [
+      "0xfffffe00087c4938",
+      "0x6a10"
+    ],
+    [
+      "0xfffffe00087c471c",
+      "0x7a2a"
+    ],
+    [
+      "0xfffffe00087c4640",
+      "0xaf75"
+    ],
+    [
+      "0xfffffe00087c4564",
+      "0x137e"
+    ],
+    [
+      "0xfffffe00087c444c",
+      "0x655"
+    ],
+    [
+      "0xfffffe000a246098",
+      "0x43aa"
+    ],
+    [
+      "0xfffffe00087c3f60",
+      "0x12e9"
+    ],
+    [
+      "0xfffffe00087c3d28",
+      "0x4578"
+    ],
+    [
+      "0xfffffe00087c3c90",
+      "0x4275"
+    ],
+    [
+      "0xfffffe00087c3bf8",
+      "0xff53"
+    ],
+    [
+      "0xfffffe00087c3b28",
+      "0x1814"
+    ],
+    [
+      "0xfffffe00087c3a50",
+      "0x122e"
+    ],
+    [
+      "0xfffffe00087c390c",
+      "0x13f6"
+    ],
+    [
+      "0xfffffe00087c37c8",
+      "0x1d35"
+    ],
+    [
+      "0xfffffe00087c36c0",
+      "0xacb1"
+    ],
+    [
+      "0xfffffe00087c363c",
+      "0x7eb0"
+    ],
+    [
+      "0xfffffe00087c35b8",
+      "0x1262"
+    ],
+    [
+      "0xfffffe00087c34b4",
+      "0x82eb"
+    ],
+    [
+      "0xfffffe00087c3424",
+      "0x164e"
+    ],
+    [
+      "0xfffffe00087c3394",
+      "0x37a5"
+    ],
+    [
+      "0xfffffe00087c3178",
+      "0xb659"
+    ],
+    [
+      "0xfffffe00087c2f5c",
+      "0x6c51"
+    ],
+    [
+      "0xfffffe00087c2d40",
+      "0xa20f"
+    ],
+    [
+      "0xfffffe00087c2c10",
+      "0xb3b6"
+    ],
+    [
+      "0xfffffe00087c2ae0",
+      "0x6bcb"
+    ],
+    [
+      "0xfffffe00087c29b0",
+      "0x5a20"
+    ],
+    [
+      "0xfffffe00087c281c",
+      "0x5062"
+    ],
+    [
+      "0xfffffe00087dc330",
+      "0xd7"
+    ],
+    [
+      "0xfffffe000a24d44c",
+      "0x7c85"
+    ],
+    [
+      "0xfffffe00087c243c",
+      "0x8a26"
+    ],
+    [
+      "0xfffffe00087c224c",
+      "0x3539"
+    ],
+    [
+      "0xfffffe00087c21d8",
+      "0x688b"
+    ],
+    [
+      "0xfffffe00087c1f68",
+      "0x1e60"
+    ],
+    [
+      "0xfffffe00087c1d78",
+      "0x1955"
+    ],
+    [
+      "0xfffffe00087c1d04",
+      "0x689"
+    ],
+    [
+      "0xfffffe00087c1af0",
+      "0xc256"
+    ],
+    [
+      "0xfffffe00087c18dc",
+      "0xa383"
+    ],
+    [
+      "0xfffffe00087c16b4",
+      "0xf021"
+    ],
+    [
+      "0xfffffe00087c14c4",
+      "0x1f0a"
+    ],
+    [
+      "0xfffffe00087c103c",
+      "0xb4bb"
+    ],
+    [
+      "0xfffffe00087c0e64",
+      "0x8ffc"
+    ],
+    [
+      "0xfffffe00087c0cbc",
+      "0xb5b9"
+    ],
+    [
+      "0xfffffe00087c0ae4",
+      "0x8764"
+    ],
+    [
+      "0xfffffe00087c09a0",
+      "0x5d96"
+    ],
+    [
+      "0xfffffe00087bfd18",
+      "0x80d9"
+    ],
+    [
+      "0xfffffe00087bfbe0",
+      "0xc9c"
+    ],
+    [
+      "0xfffffe00087bfa8c",
+      "0x5d0a"
+    ],
+    [
+      "0xfffffe00087bf848",
+      "0xcbcc"
+    ],
+    [
+      "0xfffffe00087bf750",
+      "0x617d"
+    ],
+    [
+      "0xfffffe00087bf644",
+      "0x848a"
+    ],
+    [
+      "0xfffffe00087bf594",
+      "0x2312"
+    ],
+    [
+      "0xfffffe00087bf4f0",
+      "0x3540"
+    ],
+    [
+      "0xfffffe00087bf408",
+      "0xc257"
+    ],
+    [
+      "0xfffffe00087bf360",
+      "0x3025"
+    ],
+    [
+      "0xfffffe00087bf2b0",
+      "0x9fc2"
+    ],
+    [
+      "0xfffffe00087be8a8",
+      "0x5038"
+    ],
+    [
+      "0xfffffe00087be774",
+      "0xc666"
+    ],
+    [
+      "0xfffffe00087bdf7c",
+      "0x6cc3"
+    ],
+    [
+      "0xfffffe00087dc28c",
+      "0x550c"
+    ],
+    [
+      "0xfffffe00087dc1e0",
+      "0xa19a"
+    ],
+    [
+      "0xfffffe00087dc1b8",
+      "0xa51b"
+    ],
+    [
+      "0xfffffe00087dc044",
+      "0x4577"
+    ],
+    [
+      "0xfffffe000880307c",
+      "0x573c"
+    ],
+    [
+      "0xfffffe000a248d50",
+      "0x1a4e"
+    ],
+    [
+      "0xfffffe00087dbe84",
+      "0x6c3d"
+    ],
+    [
+      "0xfffffe00087dbbd4",
+      "0xb049"
+    ],
+    [
+      "0xfffffe00087db920",
+      "0xc4b2"
+    ],
+    [
+      "0xfffffe00087db914",
+      "0xc90d"
+    ],
+    [
+      "0xfffffe00087d3ea4",
+      "0x7d59"
+    ],
+    [
+      "0xfffffe000a2461f8",
+      "0x4897"
+    ],
+    [
+      "0xfffffe000a246384",
+      "0x3c68"
+    ],
+    [
+      "0xfffffe000a2472b0",
+      "0xb085"
+    ],
+    [
+      "0xfffffe00087d3cb0",
+      "0x4529"
+    ],
+    [
+      "0xfffffe00087d3a74",
+      "0x639f"
+    ],
+    [
+      "0xfffffe00087d39bc",
+      "0xccfb"
+    ],
+    [
+      "0xfffffe00087d392c",
+      "0x55eb"
+    ],
+    [
+      "0xfffffe00087d3910",
+      "0xe933"
+    ],
+    [
+      "0xfffffe00087d38ec",
+      "0xaec3"
+    ],
+    [
+      "0xfffffe00087d2658",
+      "0x5ec5"
+    ],
+    [
+      "0xfffffe00087d2110",
+      "0x5219"
+    ],
+    [
+      "0xfffffe00087d1c50",
+      "0xc6b2"
+    ],
+    [
+      "0xfffffe00087d1a30",
+      "0x8a43"
+    ],
+    [
+      "0xfffffe00087d1980",
+      "0x4a20"
+    ],
+    [
+      "0xfffffe00087d1970",
+      "0xd9f2"
+    ],
+    [
+      "0xfffffe00087d18e4",
+      "0x981a"
+    ],
+    [
+      "0xfffffe00087d18b0",
+      "0xa27f"
+    ],
+    [
+      "0xfffffe00087d18a4",
+      "0xc4f9"
+    ],
+    [
+      "0xfffffe00087d1814",
+      "0x6b87"
+    ],
+    [
+      "0xfffffe00087d1538",
+      "0x60a1"
+    ],
+    [
+      "0xfffffe00087d1430",
+      "0x7e78"
+    ],
+    [
+      "0xfffffe00087d1328",
+      "0x36aa"
+    ],
+    [
+      "0xfffffe00087d1160",
+      "0x86ef"
+    ],
+    [
+      "0xfffffe00087d0c8c",
+      "0x9be9"
+    ],
+    [
+      "0xfffffe00087cafc0",
+      "0x7318"
+    ],
+    [
+      "0xfffffe00087caf30",
+      "0x93b7"
+    ],
+    [
+      "0xfffffe000a24a1a8",
+      "0x638e"
+    ],
+    [
+      "0xfffffe00087cae78",
+      "0x61a6"
+    ],
+    [
+      "0xfffffe00087cacf4",
+      "0x9175"
+    ],
+    [
+      "0xfffffe00087cacb8",
+      "0x136b"
+    ],
+    [
+      "0xfffffe00087cac7c",
+      "0xdb58"
+    ],
+    [
+      "0xfffffe00087ca788",
+      "0x4a31"
+    ],
+    [
+      "0xfffffe00087ca2cc",
+      "0x988"
+    ],
+    [
+      "0xfffffe00087ca1ec",
+      "0x5393"
+    ],
+    [
+      "0xfffffe00087ca1e0",
+      "0xabe0"
+    ],
+    [
+      "0xfffffe00087ca110",
+      "0xad9"
+    ],
+    [
+      "0xfffffe00087ca030",
+      "0x6c99"
+    ],
+    [
+      "0xfffffe00087c9fa8",
+      "0xd52d"
+    ],
+    [
+      "0xfffffe00087c9f08",
+      "0xe213"
+    ],
+    [
+      "0xfffffe00087c9ed0",
+      "0x308f"
+    ],
+    [
+      "0xfffffe00087c9dd4",
+      "0xd78d"
+    ],
+    [
+      "0xfffffe00087c9d08",
+      "0x3a1d"
+    ],
+    [
+      "0xfffffe00087c9c28",
+      "0xa390"
+    ],
+    [
+      "0xfffffe00087c9b7c",
+      "0x240b"
+    ],
+    [
+      "0xfffffe00087c9ad0",
+      "0x1b89"
+    ],
+    [
+      "0xfffffe00087c96d4",
+      "0x8d3c"
+    ],
+    [
+      "0xfffffe00087c96c4",
+      "0x2652"
+    ],
+    [
+      "0xfffffe00087c96b4",
+      "0x7f14"
+    ],
+    [
+      "0xfffffe00087c9314",
+      "0x759"
+    ],
+    [
+      "0xfffffe00087c9230",
+      "0x63c4"
+    ],
+    [
+      "0xfffffe00087c8788",
+      "0x800f"
+    ],
+    [
+      "0xfffffe00087c874c",
+      "0x9cc2"
+    ],
+    [
+      "0xfffffe00087c8710",
+      "0x2ac"
+    ],
+    [
+      "0xfffffe00087c82d8",
+      "0x785f"
+    ],
+    [
+      "0xfffffe00087c82c8",
+      "0xcc6b"
+    ],
+    [
+      "0xfffffe00087c7eb4",
+      "0x82cd"
+    ],
+    [
+      "0xfffffe000a247934",
+      "0x808e"
+    ],
+    [
+      "0xfffffe00087c7e28",
+      "0x37ce"
+    ],
+    [
+      "0xfffffe00087c7c20",
+      "0xa4c7"
+    ],
+    [
+      "0xfffffe00087ee160",
+      "0xe8de"
+    ],
+    [
+      "0xfffffe000880060c",
+      "0xa343"
+    ],
+    [
+      "0xfffffe00088005c8",
+      "0x4bc0"
+    ],
+    [
+      "0xfffffe00088014d8",
+      "0xf8a6"
+    ],
+    [
+      "0xfffffe000880207c",
+      "0xac7f"
+    ],
+    [
+      "0xfffffe0008802e44",
+      "0x7974"
+    ],
+    [
+      "0xfffffe00088030e0",
+      "0xea1b"
+    ],
+    [
+      "0xfffffe00088030ec",
+      "0x4b35"
+    ],
+    [
+      "0xfffffe0008800930",
+      "0x9eb4"
+    ],
+    [
+      "0xfffffe0008801258",
+      "0x595a"
+    ],
+    [
+      "0xfffffe0008802eb8",
+      "0x5b2b"
+    ],
+    [
+      "0xfffffe000a250584",
+      "0x699e"
+    ],
+    [
+      "0xfffffe00088046a0",
+      "0x2b52"
+    ],
+    [
+      "0xfffffe00088046ec",
+      "0xf40e"
+    ],
+    [
+      "0xfffffe0008804744",
+      "0xddb"
+    ],
+    [
+      "0xfffffe0008804790",
+      "0xf88"
+    ],
+    [
+      "0xfffffe000880479c",
+      "0x8700"
+    ],
+    [
+      "0xfffffe0008803254",
+      "0x36c3"
+    ],
+    [
+      "0xfffffe0008803264",
+      "0x58e"
+    ],
+    [
+      "0xfffffe0008803274",
+      "0xf16e"
+    ],
+    [
+      "0xfffffe0008803a3c",
+      "0x3a71"
+    ],
+    [
+      "0xfffffe0008803a4c",
+      "0xda1e"
+    ],
+    [
+      "0xfffffe0008803ad0",
+      "0x10b6"
+    ],
+    [
+      "0xfffffe00088047a8",
+      "0x8654"
+    ],
+    [
+      "0xfffffe000a2551ac",
+      "0xe7f5"
+    ],
+    [
+      "0xfffffe000a247afc",
+      "0x3833"
+    ],
+    [
+      "0xfffffe000a24a044",
+      "0x8193"
+    ],
+    [
+      "0xfffffe000a24a16c",
+      "0xbeb7"
+    ],
+    [
+      "0xfffffe000a24a174",
+      "0xc0f5"
+    ],
+    [
+      "0xfffffe000a24a1b4",
+      "0xc9fd"
+    ],
+    [
+      "0xfffffe000a24a1e4",
+      "0x98d3"
+    ],
+    [
+      "0xfffffe000a24d76c",
+      "0xb7a3"
+    ],
+    [
+      "0xfffffe000a24ac84",
+      "0x8d8f"
+    ],
+    [
+      "0xfffffe000a24af90",
+      "0x9b82"
+    ],
+    [
+      "0xfffffe000a24b718",
+      "0x7dea"
+    ],
+    [
+      "0xfffffe000a24d130",
+      "0xb882"
+    ],
+    [
+      "0xfffffe000a251288",
+      "0xd8a1"
+    ],
+    [
+      "0xfffffe000a251360",
+      "0xe9a3"
+    ],
+    [
+      "0xfffffe000a2551b4",
+      "0x2f5f"
+    ],
+    [
+      "0xfffffe000a250768",
+      "0xa299"
+    ],
+    [
+      "0xfffffe000a24a17c",
+      "0xa972"
+    ],
+    [
+      "0xfffffe000a250778",
+      "0x6110"
+    ],
+    [
+      "0xfffffe000a250fc8",
+      "0x3ffb"
+    ],
+    [
+      "0xfffffe000a24a1c4",
+      "0xfc37"
+    ],
+    [
+      "0xfffffe000a25102c",
+      "0x9cdc"
+    ],
+    [
+      "0xfffffe000a251114",
+      "0x1a3d"
+    ],
+    [
+      "0xfffffe000a25117c",
+      "0x85a3"
+    ],
+    [
+      "0xfffffe000a250788",
+      "0xd6fb"
+    ],
+    [
+      "0xfffffe000a2509ac",
+      "0x2009"
+    ],
+    [
+      "0xfffffe000a250d40",
+      "0x4a16"
+    ],
+    [
+      "0xfffffe000a250f3c",
+      "0x4c05"
+    ],
+    [
+      "0xfffffe000a250904",
+      "0xd85a"
+    ],
+    [
+      "0xfffffe000a24f684",
+      "0xfcf8"
+    ],
+    [
+      "0xfffffe000a24f694",
+      "0xf4e9"
+    ],
+    [
+      "0xfffffe000a24f6a4",
+      "0x2dcc"
+    ],
+    [
+      "0xfffffe000a24f7cc",
+      "0x1e43"
+    ],
+    [
+      "0xfffffe000a24f6c4",
+      "0x349e"
+    ],
+    [
+      "0xfffffe000a24f6b4",
+      "0xa6af"
+    ],
+    [
+      "0xfffffe000a24f6f4",
+      "0x8378"
+    ],
+    [
+      "0xfffffe000a24f6d4",
+      "0x8901"
+    ],
+    [
+      "0xfffffe000a24f6e4",
+      "0x9d92"
+    ],
+    [
+      "0xfffffe000a24f724",
+      "0x549"
+    ],
+    [
+      "0xfffffe000a24f760",
+      "0xa9af"
+    ],
+    [
+      "0xfffffe000a24f770",
+      "0x8273"
+    ],
+    [
+      "0xfffffe000a24f7bc",
+      "0x15d0"
+    ],
+    [
+      "0xfffffe000a24f7d4",
+      "0xa59b"
+    ],
+    [
+      "0xfffffe000a24fa0c",
+      "0x2a83"
+    ],
+    [
+      "0xfffffe000a24e534",
+      "0x729c"
+    ],
+    [
+      "0xfffffe0008781f58",
+      "0xb486"
+    ],
+    [
+      "0xfffffe000a2551c0",
+      "0xcf2a"
+    ],
+    [
+      "0xfffffe0008781f58",
+      "0xbd70"
+    ],
+    [
+      "0xfffffe000a2500b4",
+      "0x9106"
+    ],
+    [
+      "0xfffffe000a2501b8",
+      "0xc7f4"
+    ],
+    [
+      "0xfffffe000a2502c0",
+      "0xfb26"
+    ],
+    [
+      "0xfffffe000a247cd0",
+      "0xfe6f"
+    ],
+    [
+      "0xfffffe000a247e1c",
+      "0xbe74"
+    ],
+    [
+      "0xfffffe000a24add0",
+      "0xccdb"
+    ],
+    [
+      "0xfffffe000a254734",
+      "0x4b6c"
+    ],
+    [
+      "0xfffffe000a254740",
+      "0x22d3"
+    ],
+    [
+      "0xfffffe000a254750",
+      "0xb980"
+    ],
+    [
+      "0xfffffe000a2551cc",
+      "0x769e"
+    ],
+    [
+      "0xfffffe000a2551dc",
+      "0x9f0"
+    ],
+    [
+      "0xfffffe000a2551ec",
+      "0xd175"
+    ],
+    [
+      "0xfffffe000a2551fc",
+      "0xbb4b"
+    ],
+    [
+      "0xfffffe000a254760",
+      "0xdf3"
+    ],
+    [
+      "0xfffffe000a254824",
+      "0x4ee4"
+    ],
+    [
+      "0xfffffe000a250614",
+      "0x9852"
+    ],
+    [
+      "0xfffffe000a252f50",
+      "0x5b95"
+    ],
+    [
+      "0xfffffe000a2529dc",
+      "0x72dd"
+    ],
+    [
+      "0xfffffe000a252a0c",
+      "0xfd4f"
+    ],
+    [
+      "0xfffffe000a24f704",
+      "0xecda"
+    ],
+    [
+      "0xfffffe000a24f714",
+      "0xb08e"
+    ],
+    [
+      "0xfffffe000a252a1c",
+      "0x50fb"
+    ],
+    [
+      "0xfffffe000a252a2c",
+      "0x53d8"
+    ],
+    [
+      "0xfffffe000a252a3c",
+      "0xa9e4"
+    ],
+    [
+      "0xfffffe000a252a4c",
+      "0xa31a"
+    ],
+    [
+      "0xfffffe000a2529ec",
+      "0x7be2"
+    ],
+    [
+      "0xfffffe000a2529fc",
+      "0x4b1c"
+    ],
+    [
+      "0xfffffe000a25520c",
+      "0x9562"
+    ],
+    [
+      "0xfffffe000a249038",
+      "0x7fcc"
+    ],
+    [
+      "0xfffffe000a2490c8",
+      "0x7c09"
+    ],
+    [
+      "0xfffffe000a255214",
+      "0x9352"
+    ],
+    [
+      "0xfffffe0008781f58",
+      "0x358b"
+    ],
+    [
+      "0xfffffe0008781f58",
+      "0xcd03"
+    ],
+    [
+      "0xfffffe000a25521c",
+      "0x655"
+    ],
+    [
+      "0xfffffe000a255228",
+      "0xffec"
+    ],
+    [
+      "0xfffffe000a255234",
+      "0x6594"
+    ],
+    [
+      "0xfffffe000a255254",
+      "0xe578"
+    ],
+    [
+      "0xfffffe000a255260",
+      "0x90ea"
+    ],
+    [
+      "0xfffffe000a25526c",
+      "0x3ede"
+    ],
+    [
+      "0xfffffe000a255278",
+      "0x6482"
+    ],
+    [
+      "0xfffffe000a255284",
+      "0xe864"
+    ],
+    [
+      "0xfffffe000a255290",
+      "0x49d6"
+    ],
+    [
+      "0xfffffe000a25529c",
+      "0x8839"
+    ],
+    [
+      "0xfffffe000a2552a8",
+      "0xbd9a"
+    ],
+    [
+      "0xfffffe000a2552b4",
+      "0x4c8b"
+    ],
+    [
+      "0xfffffe000a2552c0",
+      "0xeba1"
+    ],
+    [
+      "0xfffffe000a2552cc",
+      "0xe5de"
+    ],
+    [
+      "0xfffffe000a2552d8",
+      "0xcf25"
+    ],
+    [
+      "0xfffffe000a2552e4",
+      "0x5554"
+    ],
+    [
+      "0xfffffe000a2552ec",
+      "0x3a25"
+    ],
+    [
+      "0xfffffe000a2552fc",
+      "0x5558"
+    ],
+    [
+      "0xfffffe000a255308",
+      "0xf7bb"
+    ],
+    [
+      "0xfffffe000a245bb8",
+      "0x9422"
+    ],
+    [
+      "0xfffffe000a245bec",
+      "0xfd26"
+    ],
+    [
+      "0xfffffe000a24ffd8",
+      "0x786c"
+    ],
+    [
+      "0xfffffe000a24ffd0",
+      "0x4e8b"
+    ],
+    [
+      "0xfffffe000a255314",
+      "0x3a25"
+    ],
+    [
+      "0xfffffe000a25531c",
+      "0x27f6"
+    ],
+    [
+      "0xfffffe000a255328",
+      "0x2f7e"
+    ],
+    [
+      "0xfffffe000a255334",
+      "0xf890"
+    ],
+    [
+      "0xfffffe000a255340",
+      "0x371c"
+    ],
+    [
+      "0xfffffe000a25534c",
+      "0x16df"
+    ],
+    [
+      "0xfffffe000a255358",
+      "0x9a5d"
+    ],
+    [
+      "0xfffffe000a255360",
+      "0x662"
+    ],
+    [
+      "0xfffffe000a255370",
+      "0xf2d8"
+    ],
+    [
+      "0xfffffe000a255378",
+      "0x6ac5"
+    ],
+    [
+      "0xfffffe000a255388",
+      "0xe505"
+    ],
+    [
+      "0xfffffe000a255398",
+      "0xf70d"
+    ],
+    [
+      "0xfffffe000a2553a8",
+      "0x5d1"
+    ],
+    [
+      "0xfffffe000a2553b8",
+      "0x2418"
+    ],
+    [
+      "0xfffffe000a2553c8",
+      "0xd8a8"
+    ],
+    [
+      "0xfffffe000a2553d8",
+      "0xca26"
+    ],
+    [
+      "0xfffffe000a2553e8",
+      "0x8954"
+    ],
+    [
+      "0xfffffe000a2553f8",
+      "0xa4d1"
+    ],
+    [
+      "0xfffffe000a255408",
+      "0xc78f"
+    ],
+    [
+      "0xfffffe000a255418",
+      "0xab06"
+    ],
+    [
+      "0xfffffe000a255428",
+      "0x4f41"
+    ],
+    [
+      "0xfffffe000a255438",
+      "0x849e"
+    ],
+    [
+      "0xfffffe000a255114",
+      "0xa299"
+    ],
+    [
+      "0xfffffe000a24d778",
+      "0x700f"
+    ],
+    [
+      "0xfffffe000a24d784",
+      "0x4491"
+    ],
+    [
+      "0xfffffe000a24e524",
+      "0x7713"
+    ],
+    [
+      "0xfffffe000a24d798",
+      "0xae77"
+    ],
+    [
+      "0xfffffe000a24d7a4",
+      "0x8739"
+    ],
+    [
+      "0xfffffe000a24d78c",
+      "0x393d"
+    ],
+    [
+      "0xfffffe000a255440",
+      "0xa9bc"
+    ],
+    [
+      "0xfffffe000a24f660",
+      "0xcaa"
+    ],
+    [
+      "0xfffffe000a24f66c",
+      "0x5339"
+    ],
+    [
+      "0xfffffe000a24f678",
+      "0x5d73"
+    ],
+    [
+      "0xfffffe000a255474",
+      "0xb6af"
+    ],
+    [
+      "0xfffffe000a24de08",
+      "0xe2fa"
+    ],
+    [
+      "0xfffffe000a24aab4",
+      "0xab75"
+    ],
+    [
+      "0xfffffe000a254454",
+      "0xdcfc"
+    ],
+    [
+      "0xfffffe000a255480",
+      "0xda63"
+    ],
+    [
+      "0xfffffe000a2513b8",
+      "0x9773"
+    ],
+    [
+      "0xfffffe000a25548c",
+      "0xe9df"
+    ],
+    [
+      "0xfffffe000a24e52c",
+      "0x6eb7"
+    ],
+    [
+      "0xfffffe0008781f58",
+      "0x795c"
+    ],
+    [
+      "0xfffffe0008781f58",
+      "0xa688"
+    ],
+    [
+      "0xfffffe000a255494",
+      "0x6516"
+    ],
+    [
+      "0xfffffe000a253120",
+      "0x6800"
+    ],
+    [
+      "0xfffffe000a2534a4",
+      "0x2f94"
+    ],
+    [
+      "0xfffffe000a2531f0",
+      "0xe0e7"
+    ],
+    [
+      "0xfffffe000a2536d8",
+      "0x8acc"
+    ],
+    [
+      "0xfffffe000a2537e0",
+      "0xc83"
+    ],
+    [
+      "0xfffffe000a253930",
+      "0x4e1e"
+    ],
+    [
+      "0xfffffe000a253acc",
+      "0xafb6"
+    ],
+    [
+      "0xfffffe000a25444c",
+      "0x4214"
+    ],
+    [
+      "0xfffffe000a252fb4",
+      "0xb19f"
+    ],
+    [
+      "0xfffffe000a252fc4",
+      "0xecd3"
+    ],
+    [
+      "0xfffffe000a25549c",
+      "0xd13f"
+    ],
+    [
+      "0xfffffe000a2554a8",
+      "0x9b23"
+    ],
+    [
+      "0xfffffe000a2554b0",
+      "0x435"
+    ],
+    [
+      "0xfffffe000a25193c",
+      "0x7162"
+    ],
+    [
+      "0xfffffe000a2554b8",
+      "0xadc9"
+    ],
+    [
+      "0xfffffe000a2554c4",
+      "0xc767"
+    ],
+    [
+      "0xfffffe000a252908",
+      "0x226a"
+    ],
+    [
+      "0xfffffe000a2554d0",
+      "0x3b8d"
+    ],
+    [
+      "0xfffffe000a2554d8",
+      "0xaf4c"
+    ],
+    [
+      "0xfffffe000a2554e0",
+      "0xfccd"
+    ],
+    [
+      "0xfffffe000a2554e8",
+      "0xd579"
+    ],
+    [
+      "0xfffffe000a2554f4",
+      "0xceeb"
+    ],
+    [
+      "0xfffffe000a255504",
+      "0xf564"
+    ],
+    [
+      "0xfffffe000a255514",
+      "0xd93a"
+    ],
+    [
+      "0xfffffe000a255524",
+      "0xbb4b"
+    ],
+    [
+      "0xfffffe000a255534",
+      "0xe5c3"
+    ],
+    [
+      "0xfffffe000a24a338",
+      "0x9122"
+    ],
+    [
+      "0xfffffe000a248f5c",
+      "0xafba"
+    ],
+    [
+      "0xfffffe000a24abf8",
+      "0xc7d6"
+    ],
+    [
+      "0xfffffe000a255540",
+      "0xd3c1"
+    ],
+    [
+      "0xfffffe0008781f58",
+      "0x13ff"
+    ],
+    [
+      "0xfffffe0008781f58",
+      "0x122"
+    ],
+    [
+      "0xfffffe000a25402c",
+      "0x1cda"
+    ],
+    [
+      "0xfffffe000a247e70",
+      "0x8edb"
+    ],
+    [
+      "0xfffffe000a25554c",
+      "0xe440"
+    ],
+    [
+      "0xfffffe000a255558",
+      "0xe644"
+    ],
+    [
+      "0xfffffe000a24fbf8",
+      "0x5786"
+    ],
+    [
+      "0xfffffe000a2504bc",
+      "0x9e55"
+    ],
+    [
+      "0xfffffe0008781f58",
+      "0x1a07"
+    ],
+    [
+      "0xfffffe000a248618",
+      "0xa117"
+    ],
+    [
+      "0xfffffe000a24e6a4",
+      "0x36b2"
+    ],
+    [
+      "0xfffffe000a24e6f0",
+      "0x845c"
+    ],
+    [
+      "0xfffffe000a24e70c",
+      "0xdbd0"
+    ],
+    [
+      "0xfffffe000a255564",
+      "0x83a9"
+    ],
+    [
+      "0xfffffe000a255570",
+      "0xad9f"
+    ],
+    [
+      "0xfffffe000a255578",
+      "0x80f3"
+    ],
+    [
+      "0xfffffe000a255580",
+      "0x6207"
+    ],
+    [
+      "0xfffffe000a25041c",
+      "0x74f2"
+    ],
+    [
+      "0xfffffe000a255588",
+      "0x106a"
+    ],
+    [
+      "0xfffffe000a2504a4",
+      "0xf761"
+    ],
+    [
+      "0xfffffe000a2504b0",
+      "0xc09c"
+    ]
+  ],
+  "methods": {
+    "isMainDisplay": 184,
+    "getDotPitch": 188,
+    "supportedFrameInfo": 214,
+    "setAPIPowerState": 230,
+    "getDisplayDimensions": 250,
+    "startHardware": 294,
+    "kickSwapQueue": 296,
+    "completeCurrentSwap": 301,
+    "validateSwap": 302,
+    "create_default_fb_surface": 305,
+    "getRefreshAttributes": 307,
+    "collectCompletionReports": 345,
+    "cancelSwapsAfterTimeout": 353,
+    "applyStateRequest": 362
+  },
+  "leaves": [
+    212,
+    246,
+    247,
+    312,
+    313,
+    346
+  ],
+  "display": {
+    "pm_enabled": 140,
+    "actual_ctrl_power": 6052,
+    "actual_panel_power": 6056,
+    "current": 5672,
+    "head": 5680,
+    "tail": 5688,
+    "vsync_clients": 5792,
+    "width": 6024,
+    "height": 6028,
+    "default_surface": 5880,
+    "surface_root": 5848
+  },
+  "request": {
+    "rect0": 17,
+    "rect1": 81,
+    "masks": 792,
+    "options": 804,
+    "dims": 816,
+    "surfaces": 2632,
+    "next": 3072,
+    "prev": 3080
+  },
+  "bindings": {
+    "__ZN25IOMobileFramebufferLegacyC2EPK11OSMetaClass": "0xfffffe000a245adc",
+    "__ZN25IOMobileFramebufferLegacyD2Ev": "0xfffffe000a245b10",
+    "__ZN25IOMobileFramebufferLegacy10gMetaClassE": "0xfffffe000b0e4f58",
+    "__ZTV25IOMobileFramebufferLegacy": "0xfffffe0007fbf260",
+    "_native_legacy_surface_descriptor": "0xfffffe000a3bcc98",
+    "_native_legacy_surface_width": "0xfffffe000a3bcdb0",
+    "_native_legacy_surface_height": "0xfffffe000a3bcdbc",
+    "_native_legacy_surface_stride": "0xfffffe000a3bcdd4",
+    "_native_legacy_surface_format": "0xfffffe000a3bcd98",
+    "_native_legacy_surface_planes": "0xfffffe000a3bce04",
+    "_native_legacy_vsync_notify": "0xfffffe000a24fdb0",
+    "_native_legacy_set_refresh_properties": "0xfffffe000a2545a0",
+    "_native_legacy_surface_create": "0xfffffe000a3ccd4c",
+    "_native_legacy_surface_allocate": "0xfffffe000a3b97b8"
+  },
+  "names": {
+    "opaque168": [
+      "opaque168_183070",
+      "Ev"
+    ],
+    "opaque169": [
+      "opaque169_119230",
+      "Ev"
+    ],
+    "opaque170": [
+      "opaque170_271779",
+      "Ev"
+    ],
+    "opaque171": [
+      "opaque171_154617",
+      "Ev"
+    ],
+    "opaque172": [
+      "opaque172_111199",
+      "Ev"
+    ],
+    "opaque173": [
+      "opaque173_175871",
+      "Ev"
+    ],
+    "opaque174": [
+      "opaque174_219465",
+      "Ev"
+    ],
+    "opaque175": [
+      "opaque175_143046",
+      "Ev"
+    ],
+    "opaque176": [
+      "opaque176_116387",
+      "Ev"
+    ],
+    "opaque177": [
+      "opaque177_244682",
+      "Ev"
+    ],
+    "opaque178": [
+      "opaque178_293684",
+      "Ev"
+    ],
+    "opaque179": [
+      "opaque179_168187",
+      "Ev"
+    ],
+    "opaque180": [
+      "opaque180_180767",
+      "Ev"
+    ],
+    "opaque181": [
+      "opaque181_192605",
+      "Ev"
+    ],
+    "opaque182": [
+      "opaque182_388039",
+      "Ev"
+    ],
+    "opaque183": [
+      "opaque183_128486",
+      "Ev"
+    ],
+    "isMainDisplay": [
+      "isMainDisplay_177863",
+      "Ev"
+    ],
+    "opaque185": [
+      "opaque185_267933",
+      "Ev"
+    ],
+    "opaque186": [
+      "opaque186_133768",
+      "Ev"
+    ],
+    "opaque187": [
+      "opaque187_109676",
+      "Ev"
+    ],
+    "getDotPitch": [
+      "getDotPitch_135996",
+      "EPj"
+    ],
+    "opaque189": [
+      "opaque189_112728",
+      "Ev"
+    ],
+    "opaque190": [
+      "opaque190_192745",
+      "Ev"
+    ],
+    "opaque191": [
+      "opaque191_348588",
+      "Ev"
+    ],
+    "opaque192": [
+      "opaque192_187294",
+      "Ev"
+    ],
+    "opaque193": [
+      "opaque193_145586",
+      "Ev"
+    ],
+    "opaque194": [
+      "opaque194_120031",
+      "Ev"
+    ],
+    "opaque195": [
+      "opaque195_220142",
+      "Ev"
+    ],
+    "opaque196": [
+      "opaque196_125150",
+      "Ev"
+    ],
+    "opaque197": [
+      "opaque197_108608",
+      "Ev"
+    ],
+    "opaque198": [
+      "opaque198_168780",
+      "Ev"
+    ],
+    "opaque199": [
+      "opaque199_140109",
+      "Ev"
+    ],
+    "opaque200": [
+      "opaque200_152980",
+      "Ev"
+    ],
+    "opaque201": [
+      "opaque201_122998",
+      "Ev"
+    ],
+    "opaque202": [
+      "opaque202_127088",
+      "Ev"
+    ],
+    "opaque203": [
+      "opaque203_102586",
+      "Ev"
+    ],
+    "opaque204": [
+      "opaque204_109800",
+      "Ev"
+    ],
+    "opaque205": [
+      "opaque205_573034",
+      "Ev"
+    ],
+    "opaque206": [
+      "opaque206_201282",
+      "Ev"
+    ],
+    "opaque207": [
+      "opaque207_140464",
+      "Ev"
+    ],
+    "opaque208": [
+      "opaque208_114225",
+      "Ev"
+    ],
+    "opaque209": [
+      "opaque209_138432",
+      "Ev"
+    ],
+    "opaque210": [
+      "opaque210_105918",
+      "Ev"
+    ],
+    "opaque211": [
+      "opaque211_134862",
+      "Ev"
+    ],
+    "opaque212": [
+      "opaque212_105021",
+      "Ev"
+    ],
+    "opaque213": [
+      "opaque213_147298",
+      "Ev"
+    ],
+    "supportedFrameInfo": [
+      "supportedFrameInfo_106925",
+      "EjPjPcS0_"
+    ],
+    "opaque215": [
+      "opaque215_132282",
+      "Ev"
+    ],
+    "opaque216": [
+      "opaque216_174741",
+      "Ev"
+    ],
+    "opaque217": [
+      "opaque217_186057",
+      "Ev"
+    ],
+    "opaque218": [
+      "opaque218_170782",
+      "Ev"
+    ],
+    "opaque219": [
+      "opaque219_147855",
+      "Ev"
+    ],
+    "opaque220": [
+      "opaque220_145992",
+      "Ev"
+    ],
+    "opaque221": [
+      "opaque221_147841",
+      "Ev"
+    ],
+    "opaque222": [
+      "opaque222_118780",
+      "Ev"
+    ],
+    "opaque223": [
+      "opaque223_138820",
+      "Ev"
+    ],
+    "opaque224": [
+      "opaque224_174298",
+      "Ev"
+    ],
+    "opaque225": [
+      "opaque225_100863",
+      "Ev"
+    ],
+    "opaque226": [
+      "opaque226_109071",
+      "Ev"
+    ],
+    "opaque227": [
+      "opaque227_203527",
+      "Ev"
+    ],
+    "opaque228": [
+      "opaque228_133245",
+      "Ev"
+    ],
+    "opaque229": [
+      "opaque229_337052",
+      "Ev"
+    ],
+    "setAPIPowerState": [
+      "setAPIPowerState_125013",
+      "EmP9IOService"
+    ],
+    "opaque231": [
+      "opaque231_160890",
+      "Ev"
+    ],
+    "opaque232": [
+      "opaque232_141685",
+      "Ev"
+    ],
+    "opaque233": [
+      "opaque233_126409",
+      "Ev"
+    ],
+    "opaque234": [
+      "opaque234_126288",
+      "Ev"
+    ],
+    "opaque235": [
+      "opaque235_269023",
+      "Ev"
+    ],
+    "opaque236": [
+      "opaque236_105957",
+      "Ev"
+    ],
+    "opaque237": [
+      "opaque237_222223",
+      "Ev"
+    ],
+    "opaque238": [
+      "opaque238_102075",
+      "Ev"
+    ],
+    "opaque239": [
+      "opaque239_255713",
+      "Ev"
+    ],
+    "opaque240": [
+      "opaque240_104415",
+      "Ev"
+    ],
+    "opaque241": [
+      "opaque241_105014",
+      "Ev"
+    ],
+    "opaque242": [
+      "opaque242_134611",
+      "Ev"
+    ],
+    "opaque243": [
+      "opaque243_115025",
+      "Ev"
+    ],
+    "opaque244": [
+      "opaque244_102761",
+      "Ev"
+    ],
+    "opaque245": [
+      "opaque245_140610",
+      "Ev"
+    ],
+    "opaque246": [
+      "opaque246_127697",
+      "Ev"
+    ],
+    "opaque247": [
+      "opaque247_110551",
+      "Ev"
+    ],
+    "opaque248": [
+      "opaque248_234706",
+      "Ev"
+    ],
+    "opaque249": [
+      "opaque249_136621",
+      "Ev"
+    ],
+    "getDisplayDimensions": [
+      "getDisplayDimensions_180353",
+      "EPjS0_"
+    ],
+    "opaque251": [
+      "opaque251_165478",
+      "Ev"
+    ],
+    "opaque252": [
+      "opaque252_157679",
+      "Ev"
+    ],
+    "opaque253": [
+      "opaque253_121423",
+      "Ev"
+    ],
+    "opaque254": [
+      "opaque254_109679",
+      "Ev"
+    ],
+    "opaque255": [
+      "opaque255_215327",
+      "Ev"
+    ],
+    "opaque256": [
+      "opaque256_147796",
+      "Ev"
+    ],
+    "opaque257": [
+      "opaque257_124293",
+      "Ev"
+    ],
+    "opaque258": [
+      "opaque258_170993",
+      "Ev"
+    ],
+    "opaque259": [
+      "opaque259_138319",
+      "Ev"
+    ],
+    "opaque260": [
+      "opaque260_136416",
+      "Ev"
+    ],
+    "opaque261": [
+      "opaque261_138757",
+      "Ev"
+    ],
+    "opaque262": [
+      "opaque262_129251",
+      "Ev"
+    ],
+    "opaque263": [
+      "opaque263_100162",
+      "Ev"
+    ],
+    "opaque264": [
+      "opaque264_116211",
+      "Ev"
+    ],
+    "opaque265": [
+      "opaque265_112085",
+      "Ev"
+    ],
+    "opaque266": [
+      "opaque266_126509",
+      "Ev"
+    ],
+    "opaque267": [
+      "opaque267_135482",
+      "Ev"
+    ],
+    "opaque268": [
+      "opaque268_160008",
+      "Ev"
+    ],
+    "opaque269": [
+      "opaque269_146212",
+      "Ev"
+    ],
+    "opaque270": [
+      "opaque270_132447",
+      "Ev"
+    ],
+    "opaque271": [
+      "opaque271_121607",
+      "Ev"
+    ],
+    "opaque272": [
+      "opaque272_136070",
+      "Ev"
+    ],
+    "opaque273": [
+      "opaque273_182296",
+      "Ev"
+    ],
+    "opaque274": [
+      "opaque274_113481",
+      "Ev"
+    ],
+    "opaque275": [
+      "opaque275_131607",
+      "Ev"
+    ],
+    "opaque276": [
+      "opaque276_275141",
+      "Ev"
+    ],
+    "opaque277": [
+      "opaque277_113150",
+      "Ev"
+    ],
+    "opaque278": [
+      "opaque278_187681",
+      "Ev"
+    ],
+    "opaque279": [
+      "opaque279_146580",
+      "Ev"
+    ],
+    "opaque280": [
+      "opaque280_119174",
+      "Ev"
+    ],
+    "opaque281": [
+      "opaque281_110939",
+      "Ev"
+    ],
+    "opaque282": [
+      "opaque282_114149",
+      "Ev"
+    ],
+    "opaque283": [
+      "opaque283_175350",
+      "Ev"
+    ],
+    "opaque284": [
+      "opaque284_111943",
+      "Ev"
+    ],
+    "opaque285": [
+      "opaque285_124077",
+      "Ev"
+    ],
+    "opaque286": [
+      "opaque286_172504",
+      "Ev"
+    ],
+    "opaque287": [
+      "opaque287_212396",
+      "Ev"
+    ],
+    "opaque288": [
+      "opaque288_113981",
+      "Ev"
+    ],
+    "opaque289": [
+      "opaque289_177617",
+      "Ev"
+    ],
+    "opaque290": [
+      "opaque290_172535",
+      "Ev"
+    ],
+    "opaque291": [
+      "opaque291_105232",
+      "Ev"
+    ],
+    "opaque292": [
+      "opaque292_185620",
+      "Ev"
+    ],
+    "opaque293": [
+      "opaque293_156426",
+      "Ev"
+    ],
+    "startHardware": [
+      "startHardware_108309",
+      "Ev"
+    ],
+    "opaque295": [
+      "opaque295_169785",
+      "Ev"
+    ],
+    "kickSwapQueue": [
+      "kickSwapQueue_156650",
+      "Ev"
+    ],
+    "opaque297": [
+      "opaque297_132402",
+      "Ev"
+    ],
+    "opaque298": [
+      "opaque298_125811",
+      "Ev"
+    ],
+    "opaque299": [
+      "opaque299_112728",
+      "Ev"
+    ],
+    "opaque300": [
+      "opaque300_315318",
+      "Ev"
+    ],
+    "completeCurrentSwap": [
+      "completeCurrentSwap_136724",
+      "Ev"
+    ],
+    "validateSwap": [
+      "validateSwap_178601",
+      "EPK25OriginalLegacySwapRequest"
+    ],
+    "opaque303": [
+      "opaque303_113578",
+      "Ev"
+    ],
+    "opaque304": [
+      "opaque304_209111",
+      "Ev"
+    ],
+    "create_default_fb_surface": [
+      "create_default_fb_surface_312855",
+      "Ev"
+    ],
+    "opaque306": [
+      "opaque306_120956",
+      "Ev"
+    ],
+    "getRefreshAttributes": [
+      "getRefreshAttributes_160584",
+      "EPyb"
+    ],
+    "opaque308": [
+      "opaque308_114183",
+      "Ev"
+    ],
+    "opaque309": [
+      "opaque309_106763",
+      "Ev"
+    ],
+    "opaque310": [
+      "opaque310_167955",
+      "Ev"
+    ],
+    "opaque311": [
+      "opaque311_145104",
+      "Ev"
+    ],
+    "opaque312": [
+      "opaque312_237523",
+      "Ev"
+    ],
+    "opaque313": [
+      "opaque313_183840",
+      "Ev"
+    ],
+    "opaque314": [
+      "opaque314_100362",
+      "Ev"
+    ],
+    "opaque315": [
+      "opaque315_101967",
+      "Ev"
+    ],
+    "opaque316": [
+      "opaque316_148793",
+      "Ev"
+    ],
+    "opaque317": [
+      "opaque317_101710",
+      "Ev"
+    ],
+    "opaque318": [
+      "opaque318_323692",
+      "Ev"
+    ],
+    "opaque319": [
+      "opaque319_172081",
+      "Ev"
+    ],
+    "opaque320": [
+      "opaque320_222698",
+      "Ev"
+    ],
+    "opaque321": [
+      "opaque321_133797",
+      "Ev"
+    ],
+    "opaque322": [
+      "opaque322_101930",
+      "Ev"
+    ],
+    "opaque323": [
+      "opaque323_100576",
+      "Ev"
+    ],
+    "opaque324": [
+      "opaque324_101228",
+      "Ev"
+    ],
+    "opaque325": [
+      "opaque325_384483",
+      "Ev"
+    ],
+    "opaque326": [
+      "opaque326_241621",
+      "Ev"
+    ],
+    "opaque327": [
+      "opaque327_336879",
+      "Ev"
+    ],
+    "opaque328": [
+      "opaque328_176976",
+      "Ev"
+    ],
+    "opaque329": [
+      "opaque329_115132",
+      "Ev"
+    ],
+    "opaque330": [
+      "opaque330_260038",
+      "Ev"
+    ],
+    "opaque331": [
+      "opaque331_172766",
+      "Ev"
+    ],
+    "opaque332": [
+      "opaque332_193280",
+      "Ev"
+    ],
+    "opaque333": [
+      "opaque333_148120",
+      "Ev"
+    ],
+    "opaque334": [
+      "opaque334_175669",
+      "Ev"
+    ],
+    "opaque335": [
+      "opaque335_120853",
+      "Ev"
+    ],
+    "opaque336": [
+      "opaque336_125971",
+      "Ev"
+    ],
+    "opaque337": [
+      "opaque337_106971",
+      "Ev"
+    ],
+    "opaque338": [
+      "opaque338_178434",
+      "Ev"
+    ],
+    "opaque339": [
+      "opaque339_110113",
+      "Ev"
+    ],
+    "opaque340": [
+      "opaque340_156833",
+      "Ev"
+    ],
+    "opaque341": [
+      "opaque341_136701",
+      "Ev"
+    ],
+    "opaque342": [
+      "opaque342_250863",
+      "Ev"
+    ],
+    "opaque343": [
+      "opaque343_141408",
+      "Ev"
+    ],
+    "opaque344": [
+      "opaque344_217877",
+      "Ev"
+    ],
+    "collectCompletionReports": [
+      "collectCompletionReports_204846",
+      "EjPvPjj"
+    ],
+    "opaque346": [
+      "opaque346_133965",
+      "Ev"
+    ],
+    "opaque347": [
+      "opaque347_113378",
+      "Ev"
+    ],
+    "opaque348": [
+      "opaque348_134017",
+      "Ev"
+    ],
+    "opaque349": [
+      "opaque349_146298",
+      "Ev"
+    ],
+    "opaque350": [
+      "opaque350_132937",
+      "Ev"
+    ],
+    "opaque351": [
+      "opaque351_136466",
+      "Ev"
+    ],
+    "opaque352": [
+      "opaque352_111515",
+      "Ev"
+    ],
+    "cancelSwapsAfterTimeout": [
+      "cancelSwapsAfterTimeout_257569",
+      "Ev"
+    ],
+    "opaque354": [
+      "opaque354_196742",
+      "Ev"
+    ],
+    "opaque355": [
+      "opaque355_215995",
+      "Ev"
+    ],
+    "opaque356": [
+      "opaque356_171083",
+      "Ev"
+    ],
+    "opaque357": [
+      "opaque357_111194",
+      "Ev"
+    ],
+    "opaque358": [
+      "opaque358_106567",
+      "Ev"
+    ],
+    "opaque359": [
+      "opaque359_174732",
+      "Ev"
+    ],
+    "opaque360": [
+      "opaque360_104783",
+      "Ev"
+    ],
+    "opaque361": [
+      "opaque361_123826",
+      "Ev"
+    ],
+    "applyStateRequest": [
+      "applyStateRequest_248245",
+      "EP26OriginalLegacyStateRequestb"
+    ],
+    "opaque363": [
+      "opaque363_124608",
+      "Ev"
+    ],
+    "opaque364": [
+      "opaque364_120680",
+      "Ev"
+    ],
+    "opaque365": [
+      "opaque365_101850",
+      "Ev"
+    ]
+  },
+  "caller_diversity": {
+    "212": {
+      "diversity": "0xb486",
+      "evidence": "pure slot: verified caller PAC diversity in 22D82 IOMobileGraphicsFamily @ 0xfffffe000a2558a8"
+    },
+    "214": {
+      "diversity": "0xbd70",
+      "evidence": "pure slot: verified caller PAC diversity in 22D82 IOMobileGraphicsFamily @ 0xfffffe000a23dc68"
+    },
+    "246": {
+      "diversity": "0x358b",
+      "evidence": "pure slot: verified caller PAC diversity in 22D82 IOMobileGraphicsFamily @ 0xfffffe000a23e4a4"
+    }
+  }
+}

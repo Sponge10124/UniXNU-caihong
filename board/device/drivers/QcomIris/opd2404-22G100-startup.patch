@@ -1,0 +1,206 @@
+--- a/src/IrisMmu.c
++++ b/src/IrisMmu.c
+@@ -34,6 +34,15 @@
+     *array = made;
+     *capacity = size;
+     return true;
++}
++
++/* The three OPD2404 device maps must never grow the lists under AppsSmmu. */
++int qcom_iris_mmu_reserve_boot(struct qcom_iris_mmu *m)
++{
++    if (!m || !m->state.prepared || m->programmed || m->poisoned || m->count) return -EINVAL;
++    if (!reserve(m, &m->changes, &m->change_capacity, 0, 1) ||
++        !reserve(m, &m->ranges, &m->capacity, 0, 3)) return -ENOMEM;
++    return 0;
+ }
+ 
+ int qcom_iris_mmu_prepare(struct qcom_iris_mmu *m, const struct qcom_iris_mmu_memory *memory, const ArmSmmu4KTablePages *pages,
+--- a/include/QcomIrisMmu.h
++++ b/include/QcomIrisMmu.h
+@@ -36,6 +36,7 @@
+     ArmSmmu4KStatus last_status;
+     struct qcom_iris_iova iova;
+ };
++int qcom_iris_mmu_reserve_boot(struct qcom_iris_mmu *);
+ /* Takes the root table from pages, prepares and audits the empty arena over [0, QCOM_IRIS_IOVA_END) and publishes the root.
+  * output_bits: the SMMU's output address size (ID2.OAS). Errno-style results. */
+ int qcom_iris_mmu_prepare(struct qcom_iris_mmu *, const struct qcom_iris_mmu_memory *, const ArmSmmu4KTablePages *,
+--- a/PadIrisVideoProbe.cpp
++++ b/PadIrisVideoProbe.cpp
+@@ -12,6 +12,7 @@
+ #include "PadIrisBoard.h"
+ #include "PadIrisHfi.h"
+ #include "PadPlatformLock.h"
++#include "OpdIrisStartup.h"
+ #include "PadQualcommScm.h"
+ #include "QcomIrisDevice.h"
+ 
+@@ -29,6 +30,10 @@
+ int armcpu_spi_attach(uint32_t, bool, void (*)(void *), void *, uint32_t *, uint64_t *) __attribute__((weak_import));
+ int armcpu_spi_mask(uint32_t, bool) __attribute__((weak_import));
+ int vt_paravirt_attach(void);
++extern volatile uint32_t native_usb_stats[54];
++int cai_audio_status(void);
++int opd2404_fastrpc_stage(void);
++uint32_t opd2404_wifi_power_step(void);
+ 
+ // Live diagnostics exposed by QcomIris / VtParavirt / VtHost / IrisMedia
+ extern volatile uint32_t iris_media_stats[14] __attribute__((weak_import));
+@@ -87,6 +92,30 @@
+ 
+ enum Stage { StMapped = 1, StDomain, StQueues, StInterrupt, StThreads, StReady };
+ 
++static_assert((PadIrisTimer >> 21) == (PadIrisFence >> 21) &&
++              (PadIrisTimer >> 21) == (PadIrisAon >> 21), "fixed Iris mappings must share one L3");
++void fail(int step, int error);
++unsigned initStep, pendingClients;
++void progress(unsigned step) { __atomic_store_n(&initStep, step, __ATOMIC_RELEASE); }
++unsigned usbState(unsigned i) { return __atomic_load_n(&native_usb_stats[i], __ATOMIC_ACQUIRE); }
++
++// Run in the optional video worker, never on the display or USB path.
++// A missing client leaves video unavailable for this boot, with no lock held.
++bool waitForCoreClients()
++{
++    progress(1);
++    OpdIrisStartup startup;
++    for (unsigned attempt = 0; attempt < OpdIrisStartup::Attempts; ++attempt) {
++        const unsigned mask = OpdIrisStartup::missing((int)usbState(0), usbState(19), cai_audio_status(),
++                                                     opd2404_fastrpc_stage(), opd2404_wifi_power_step());
++        __atomic_store_n(&pendingClients, mask, __ATOMIC_RELEASE);
++        if (startup.ready(mask)) return true;
++        IOSleep(OpdIrisStartup::PollMs);
++    }
++    fail(StMapped, -ETIMEDOUT);
++    return false;
++}
++
+ struct Window { IOMemoryMap *map; volatile uint8_t *va; uint64_t size; };
+ bool mapWindow(Window &w, uint64_t base, uint64_t size, IOOptionBits cache = kIOMapInhibitCache)
+ {
+@@ -122,6 +151,7 @@
+     size_t count = 0, capacity = 0;
+     uint64_t limit = 0;
+     ArmSmmu4KTablePages provider = {};
++    OpdIrisBootTables boot;
+ 
+     size_t lowerBound(uint64_t physical) const
+     {
+@@ -136,6 +166,7 @@
+     static int allocate(void *cookie, uint64_t *physical, volatile uint64_t **mapping)
+     {
+         auto *self = static_cast<TablePages *>(cookie);
++        if (self->boot.restricted) return self->boot.take(physical, mapping) ? 0 : 1;
+         if (self->count == self->capacity) {
+             const size_t size = self->capacity ? self->capacity * 2 : 64;
+             Page *made = IONewData(Page, size);
+@@ -146,7 +177,7 @@
+             self->capacity = size;
+         }
+         IOBufferMemoryDescriptor *page = IOBufferMemoryDescriptor::inTaskWithPhysicalMask(kernel_task,
+-            (IOOptionBits)kIODirectionInOut | (IOOptionBits)kIOMemoryPhysicallyContiguous,
++            (IOOptionBits)kIODirectionInOut | (IOOptionBits)kIOMemoryPhysicallyContiguous | (IOOptionBits)kIOMemoryMapperNone,
+             4096, (self->limit - 1) & ~UINT64_C(4095));
+         if (!page) return 1;
+         if (page->prepare() != kIOReturnSuccess) { page->release(); return 1; }
+@@ -620,41 +651,61 @@
+     v.ccIo = {nullptr, ccRead, ccWrite, delayUs};
+     opd2404_video_stats[0] = StMapped;
+ 
++    // IDR2 is read-only. Prepare the root and all fixed-map backing before
++    // taking the platform lock. The actual bank and stream slots are selected
++    // only under the lock, and remain protected through route readback.
++    progress(2);
++    static const uint8_t oas[6] = {32, 36, 40, 42, 44, 48};
++    const unsigned code = (smmuRead(nullptr, 0x28) >> 4) & 15;
++    const unsigned output = code < 6 ? oas[code] : 0;
++    if (!output) { fail(StDomain, -ENOTSUP); return false; }
++    v.tables.limit = UINT64_C(1) << output;
++    v.tables.provider = {&v.tables, TablePages::allocate, TablePages::find, TablePages::overlaps};
++    const struct qcom_iris_mmu_memory alloc = {nullptr, hostAllocate, hostRelease};
++    const ArmSmmu4KLiveVisibility visibility = {nullptr, publishTable};
++    int rc = qcom_iris_mmu_prepare(&v.mmu, &alloc, &v.tables.provider, &visibility, output);
++    if (!rc) rc = qcom_iris_mmu_reserve_boot(&v.mmu);
++    if (!rc && !v.tables.boot.warm([](uint64_t *pa, volatile uint64_t **va) {
++            return TablePages::allocate(&v.tables, pa, va);
++        })) rc = -ENOMEM;
++    if (rc) { fail(StDomain, rc); return false; }
++    progress(3);
+     {
+         PadPlatformGuard guard(PadPlatformResource::AppsSmmu);
+         if (!guard) { fail(StDomain, -EBUSY); return false; }
++        progress(4);
+         const struct sm8550_apps_smmu_io io = {nullptr, smmuRead, smmuWrite};
+-        int rc = sm8550_apps_smmu_pick(&io, kSids, 2, &v.domain);
++        rc = sm8550_apps_smmu_pick(&io, kSids, 2, &v.domain);
++        if (!rc && ((v.domain.id2 >> 4) & 15) != code) rc = -EIO;
+         if (rc) { fail(StDomain, rc); return false; }
+-        static const uint8_t oas[6] = {32, 36, 40, 42, 44, 48};
+-        const unsigned code = (v.domain.id2 >> 4) & 15, output = code < 6 ? oas[code] : 0;
+-        if (!output) { fail(StDomain, -ENOTSUP); return false; }
+-        v.tables.limit = UINT64_C(1) << output;
+-        v.tables.provider = {&v.tables, TablePages::allocate, TablePages::find, TablePages::overlaps};
+-        const struct qcom_iris_mmu_memory memory = {nullptr, hostAllocate, hostRelease};
+-        const ArmSmmu4KLiveVisibility visibility = {nullptr, publishTable};
+-        rc = qcom_iris_mmu_prepare(&v.mmu, &memory, &v.tables.provider, &visibility, output);
++        progress(5);
+         const ArmSmmu4KIo kit = {nullptr, (size_t)SM8550_APPS_SMMU_SIZE, kitRead32, kitRead64, kitWrite32, kitWrite64, kitBarrier};
+         constexpr unsigned interrupts[] = PAD_IRIS_CB_INTIDS;
+         if (!rc && armcpu_spi_attach && v.domain.bank < sizeof(interrupts) / sizeof(*interrupts)) {
+             v.faultIntid = interrupts[v.domain.bank];
+             (void)armcpu_spi_attach(v.faultIntid, false, smmuFaultIrq, nullptr, nullptr, nullptr);
+         }
++        progress(6);
+         if (!rc) rc = qcom_iris_mmu_program(&v.mmu, &kit, v.domain.bank, v.domain.asid, kPollBudget);
++        progress(7);
+         // Map the 3 SM8650 VPU3.3 fixed device pages (Timer, Fence, AON) above QCOM_IRIS_IOVA_END.
+         for (unsigned i = 0; !rc && i < 3; ++i)
+             rc = qcom_iris_mmu_map_fixed(&v.mmu, kDevicePages[i].iova, kDevicePages[i].physical, 4096, 0, 2);
++        if (!rc && v.tables.boot.count) rc = -EIO;
++        progress(8);
+         if (!rc) rc = sm8550_apps_smmu_route(&io, &v.domain);
+         opd2404_video_stats[2] = (int32_t)(v.domain.bank | (v.domain.asid << 8) | (output << 24));
+         opd2404_video_stats[15] = (int32_t)v.mmu.last_status;
+         if (rc) { fail(StDomain, rc); return false; }
+     }
++    v.tables.boot.restricted = false;
++    progress(9);
+     opd2404_video_stats[0] = StDomain;
+ 
+     const uint32_t region = qcom_iris_uc_region_size();
+     {
+         IOBufferMemoryDescriptor *memory = IOBufferMemoryDescriptor::inTaskWithPhysicalMask(kernel_task,
+-            (IOOptionBits)kIODirectionInOut, region,
++            (IOOptionBits)kIODirectionInOut | (IOOptionBits)kIOMemoryMapperNone, region,
+             ((UINT64_C(1) << v.mmu.arena.config.output_bits) - 1) & ~UINT64_C(4095));
+         if (!memory || memory->prepare() != kIOReturnSuccess) {
+             if (memory) memory->release();
+@@ -663,7 +714,7 @@
+         }
+         bzero(memory->getBytesNoCopy(), region);
+         uint32_t iova = 0;
+-        const int rc = mapPrepared(memory, 0, region, 1u << 20, &iova);
++        rc = mapPrepared(memory, 0, region, 1u << 20, &iova);
+         if (rc) { memory->complete(); memory->release(); fail(StQueues, rc); return false; }
+         v.uc = {memory, iova, 0, region, memory->getBytesNoCopy(), nullptr};
+     }
+@@ -703,7 +754,8 @@
+     thread_set_thread_name(current_thread(), "caihong-iris33");
+     unsigned enabled = 1;
+     PE_parse_boot_argn("opd2404-iris33", &enabled, sizeof enabled);
+-    if (enabled && startPlatform()) {
++    if (enabled && waitForCoreClients() && startPlatform()) {
++        progress(10);
+         opd2404_vtpv_attach_rc = vt_paravirt_attach() ? -1 : 1;
+     }
+     __atomic_store_n(&startPhase, 2u, __ATOMIC_RELEASE);
+@@ -801,6 +853,9 @@
+ 
+ extern "C" unsigned opd2404_iris33_report(char *dst, size_t size)
+ {
++    IOLog("cai-iris-init: step=%u missing=%u usb=%d started=%u irq=%u on=%u off=%u role=%x\n",
++          __atomic_load_n(&initStep, __ATOMIC_ACQUIRE), __atomic_load_n(&pendingClients, __ATOMIC_ACQUIRE),
++          (int)usbState(0), usbState(19), usbState(11), usbState(12), usbState(13), usbState(44));
+     const uint32_t p = __atomic_load_n(&startPhase, __ATOMIC_ACQUIRE);
+     const uint32_t bank = (uint32_t)opd2404_video_stats[2] & 0xffu;
+     const uint32_t asid = ((uint32_t)opd2404_video_stats[2] >> 8) & 0xffu;
