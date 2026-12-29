@@ -71,7 +71,11 @@ local.toml
 
 # Explicitly allow committed open-source build assets & manifests
 !firmware/**/manifest.json
+!metal/mesa-prebuilt/build/
+!metal/mesa-prebuilt/build/**
 !metal/mesa-prebuilt/**/*.a
 !metal/v497-ir3-pac/**
 !board/firmware/board-audio/ShengAudio.driver/Tunings/**
-!board/device/policies/**/*.bin
+!board/device/scripts/policies/**/*.bin
+!metal/NativeMetal-fuxi/rust/harness-host/assets/**
+!upstream/QcaBluetooth/out/**
