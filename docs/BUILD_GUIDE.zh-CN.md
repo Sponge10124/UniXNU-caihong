@@ -187,7 +187,41 @@ fastboot boot build/rebuild-041-*/boot.img
 
 ---
 
-## 6. 常见问题速查
+## 6. Windows 用户如何编译与上机？
+
+**Windows 原生环境与 WSL2 均无法直接完整编译本项目，编译阶段必须使用 macOS。**
+
+### 为什么不能在 Windows / WSL2 上直接编？
+
+- **Apple Xcode 与 `iPhoneOS.sdk` 硬依赖**：`xnu-base`、`awdl`、`metal`、`hal`、`appsync` 全程依赖 Apple `xcrun`、支持 `arm64e` + `-mkernel` 的 Apple Clang、`lipo`、`codesign` 以及 iOS Platform SDK。
+- **macOS `hdiutil` 硬依赖**：挂载 Apple OS DMG、生成 `--init-data` 持久化 Data 种子镜像直接调用 macOS 原生 `hdiutil`。
+
+### Windows 用户的 3 种可行做法
+
+1. **云端 Mac 编译 + Windows 刷机（推荐，最省事）**
+   - 临时租用按小时计费的 Apple Silicon 云 Mac（建议预留 80 GB 磁盘），按本指南第 1–4 节跑完全套构建（约 30–60 分钟）。
+   - 将生成的 `userdata-root.simg` 与 `boot.img` 下载回 Windows。
+2. **GitHub Actions `macos-15` 云构建（需私有仓库）**
+   - Fork 为**私有仓库**（切勿将高通/一加专有固件或 Apple IPSW 上传到公开仓库），使用 Apple Silicon Runner（`macos-15`，自带 Xcode）拉取自己托管在私有存储中的固件与 IPSW 执行构建；注意及时清理中间文件以防 runner 磁盘空间不足。
+3. **本地 macOS 虚拟机（零费用，但编译较慢）**
+   - 在 Windows（VMware）或 Linux（KVM）中安装 macOS 虚拟机并配置完整版 Xcode + iOS Platform SDK（建议至少 **16 GB 内存 + 100 GB 磁盘**）。目标架构 `arm64e` 为交叉编译，x86_64 macOS 虚拟机也能编出产物，但全量耗时会明显长于真机 Apple Silicon Mac（约 1–2 小时）。
+
+### Windows 端刷入与启动（无需 Mac）
+
+拿到 macOS 编出的 `userdata-root.simg` 与 `boot.img` 后，在 Windows 安装 [Android Platform Tools](https://developer.android.com/tools/releases/platform-tools) 与高通/一加 Fastboot 驱动，即可在 PowerShell / CMD 直接刷入与启动：
+
+```powershell
+# 仅首次安装执行（会清空目标 userdata 分区，请先备份安卓数据！）
+fastboot flash userdata userdata-root.simg
+fastboot reboot bootloader
+
+# 始终使用 RAM 临时启动（不要执行 fastboot flash boot）
+fastboot boot boot.img
+```
+
+---
+
+## 7. 常见问题速查
 
 | 现象 | 排查与解决 |
 | :--- | :--- |

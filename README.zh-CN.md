@@ -5,6 +5,8 @@
 面向 **一加平板 Pro（`OPD2404` / `caihong`，高通 SM8650 / Adreno 750 / WCN7850）** 的板级开源仓库，基于 [UniXNU](https://github.com/UniXNU/UniXNU) 并参考官方 [UniXNU-sheng](https://github.com/UniXNU/UniXNU-sheng) 组织结构，目标系统为原生 **`arm64e` iPadOS 18.6.2（`22G100`，`iPad16,5` / `J720AP`）**。
 
 > **隐私与合规说明**：本仓库已彻底清理所有个人序列号、ECID/UDID、真实 Wi-Fi/蓝牙 MAC 地址、个人设备取证日志、截图、Apple IPSW 与高通/一加专有固件二进制。详见 [docs/PRIVACY_AND_BUILD_AUDIT.md](docs/PRIVACY_AND_BUILD_AUDIT.md)。
+>
+> **完整从零构建指南**（含克隆后逐步命令、固件提取、SKU 差异与 Windows 用户方案）：见 [docs/BUILD_GUIDE.zh-CN.md](docs/BUILD_GUIDE.zh-CN.md)。
 
 ## 硬件与功能支持状态（iPadOS 18.6.2 / `22G100`）
 
