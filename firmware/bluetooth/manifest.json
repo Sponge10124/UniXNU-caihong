@@ -1,0 +1,18 @@
+{
+  "group": "bluetooth",
+  "device": "OPD2404",
+  "files": [
+    {
+      "path": "bluetooth/hmtbtfw20.tlv",
+      "bytes": 279176,
+      "sha256": "cc59097d89e5024549c21c1f887b37b678599d92d8ecd841fe1a902e4a3a9542",
+      "description": "WCN7850 Bluetooth rampatch TLV"
+    },
+    {
+      "path": "bluetooth/hmtnv20.bin",
+      "bytes": 9480,
+      "sha256": "5f96f5d9aeeab63a3e4209961ae017b66d555e22e1eedb510c9727f587bb26f2",
+      "description": "WCN7850 Bluetooth NVM config"
+    }
+  ]
+}

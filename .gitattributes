@@ -1,0 +1,14 @@
+* text=auto eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+*.c text eol=lf
+*.cpp text eol=lf
+*.h text eol=lf
+*.m text eol=lf
+*.mm text eol=lf
+*.rs text eol=lf
+*.toml text eol=lf
+*.patch text eol=lf
+*.a binary
+*.o binary
+metal/v497-ir3-pac/pac binary

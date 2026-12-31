@@ -1,0 +1,51 @@
+--- a/annibaledrawable.m
++++ b/annibaledrawable.m
+@@ -70,6 +70,8 @@
+ #include <dispatch/dispatch.h>
+ #include <stdarg.h>
+ #include <stdio.h>
++#include <os/log.h>
++#include <errno.h>
+ #include <string.h>
+ 
+ #include "annibale_drawable.h"
+@@ -713,10 +715,11 @@
+ 	}
+ 	int result = ann_surface_describe(connection, id, &kernel, why, why_size);
+ 	if (result != 0) {
+-		*client_memory = result == (int)kIOReturnUnsupported;
++		*client_memory = result == (int)kIOReturnUnsupported || result == ENOTSUP || result == ENOENT;
+ 		return NULL;
+ 	}
+-	if (surface.size > kernel.size || surface.pixelFormat != kernel.pixelFormat ||
++	if (kernel.offset > kernel.size || surface.size > kernel.size - kernel.offset ||
++	    surface.offset > UINT32_MAX - kernel.offset || surface.pixelFormat != kernel.pixelFormat ||
+ 	    surface.planes != kernel.planes) {
+ 		ann_say(why, why_size, "surface %u geometry differs from the kernel allocation", id);
+ 		return NULL;
+@@ -745,7 +748,24 @@
+ 		import_shape.pixel_format = (import_shape.pixel_format == 551 ||
+ 		    import_shape.pixel_format == 553 || import_shape.pixel_format == 555) ? 81 : 80;
+ 	}
+-	texture = import(mesa_device, &import_shape, (int)id, surface.offset, surface.rowBytes, why,
++	/* DRM maps the page containing the allocation. Plane offsets start at the allocation. */
++	uint32_t start = kernel.offset + surface.offset;
++	static unsigned total, shifted, copies;
++	unsigned n = __atomic_add_fetch(&total, 1, __ATOMIC_RELAXED);
++	unsigned hits = kernel.offset ? __atomic_add_fetch(&shifted, 1, __ATOMIC_RELAXED)
++	                              : __atomic_load_n(&shifted, __ATOMIC_RELAXED);
++	unsigned fallback = start % 64 ? __atomic_add_fetch(&copies, 1, __ATOMIC_RELAXED)
++	                               : __atomic_load_n(&copies, __ATOMIC_RELAXED);
++	if (!(n & (n - 1)) || (kernel.offset && hits <= 8) || (start % 64 && fallback <= 8))
++		os_log(OS_LOG_DEFAULT, "CaihongAnnibaleMetal: v19 imports=%u shifted=%u copies=%u id=%u %ux%u fmt=%x row=%u plane=%lu offsets=%u+%u",
++		    n, hits, fallback, id, surface.width, surface.height, surface.pixelFormat,
++		    surface.rowBytes, plane, kernel.offset, surface.offset);
++	if (start % 64) {
++		*client_memory = 1;
++		ann_say(why, why_size, "surface %u needs a copy at byte offset %u", id, start);
++		return NULL;
++	}
++	texture = import(mesa_device, &import_shape, (int)id, start, surface.rowBytes, why,
+ 	    why_size);
+ 	if (texture == NULL) {
+ 		return NULL;    /* the library wrote the sentence; it names the GPU's own reason */

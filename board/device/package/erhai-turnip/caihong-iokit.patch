@@ -1,0 +1,118 @@
+--- a/src/freedreno/vulkan/tu_knl_darwin.cc
++++ b/src/freedreno/vulkan/tu_knl_darwin.cc
+@@ -220,14 +220,8 @@
+    struct tu_queue **queues;
+    unsigned queue_count;
+    unsigned queue_capacity;
+-   /* Transport. On the tablet a sandboxed process (the Metal plugin inside SpringBoard) reaches the driver through the AGX accelerator
+-    * service with open type 0x4147, and the sandbox profile decides which external-method selector numbers are admitted, so every ABI
+-    * method travels as {magic, method, payload} through one admitted selector (the same tunnel the plugin's own test uses). Direct
+-    * selectors (selector = ABI method) stay available for an unrestricted process that opens NativeAdrenoGpuPublished. */
+-
+-
+-   /* Every method served over the guest's virtio GPU instead (tu_knl_darwin_virtgpu.cc). */
+-
++   bool tunnel;
++   uint32_t selector;
+    uint32_t last_fence;
+    uint64_t submitted;
+    const NativeAdrenoAbiFencePage *fence_page;
+@@ -422,7 +416,20 @@
+                size_t out_size)
+ {
+    size_t out_bytes = out_size;
+-   kern_return_t kr = IOConnectCallStructMethod(dw.conn, method, in, in_size, out_size ? out : NULL,
++   uint32_t selector = method;
++   uint8_t request[8 + sizeof(NativeAdrenoAbiSubmit)];
++   if (dw.tunnel) {
++      if (in_size > sizeof(NativeAdrenoAbiSubmit))
++         return kIOReturnBadArgument;
++      const uint32_t header[] = {DW_TUNNEL_MAGIC, method};
++      memcpy(request, header, sizeof(header));
++      if (in_size)
++         memcpy(request + sizeof(header), in, in_size);
++      selector = dw.selector;
++      in = request;
++      in_size += sizeof(header);
++   }
++   kern_return_t kr = IOConnectCallStructMethod(dw.conn, selector, in, in_size, out_size ? out : NULL,
+                                                 out_size ? &out_bytes : NULL);
+    if (kr == KERN_SUCCESS && out_size && out_bytes != out_size)
+       return kIOReturnIOError;
+@@ -439,11 +446,32 @@
+    return kr;
+ }
+ 
++static bool
++dw_probe_selector(void)
++{
++   const uint32_t header[2] = {DW_TUNNEL_MAGIC, 0xffffffffu};
++   for (uint32_t s = 0; s < 256; s++) {
++      if (IOConnectCallStructMethod(dw.conn, s, header, sizeof(header), NULL, NULL) == KERN_SUCCESS) {
++         dw.selector = s;
++         return true;
++      }
++   }
++   return false;
++}
++
+ static VkResult
+ dw_open_connection(struct tu_instance *instance)
+ {
+-   const char *service_name = "AGXAccelerator";
+-   const uint32_t open_type = 0x4147u;
++   /* TU_DARWIN_SERVICE names the IOKit service (default: the AGX accelerator the original Metal discovery finds), TU_DARWIN_OPEN_TYPE its open
++    * type (default 0x4147, the type the driver serves to the plugin). NativeAdrenoGpuPublished with type 0 is the unsandboxed direct form. */
++   const char *service_name = getenv("TU_DARWIN_SERVICE");
++   if (!service_name || !*service_name)
++      service_name = "IOAcceleratorES";
++   const char *type_text = getenv("TU_DARWIN_OPEN_TYPE");
++   uint32_t open_type = type_text && *type_text ? (uint32_t)strtoul(type_text, NULL, 0) : 0x4147u;
++   const bool direct = !strcmp(service_name, "NativeAdrenoGpuPublished");
++   if (direct && !(type_text && *type_text))
++      open_type = 0;
+    io_service_t service = IOServiceGetMatchingService(
+       kIOMainPortDefault, IOServiceMatching(service_name));
+    if (!service)
+@@ -455,6 +483,13 @@
+       return vk_startup_errorf(instance, VK_ERROR_INITIALIZATION_FAILED,
+                                "IOServiceOpen(%s, 0x%x) failed: 0x%x", service_name, open_type, kr);
+    }
++   dw.tunnel = !direct;
++   if (dw.tunnel && !dw_probe_selector()) {
++      IOServiceClose(dw.conn);
++      dw.conn = 0;
++      return vk_startup_errorf(instance, VK_ERROR_INITIALIZATION_FAILED, "no external-method selector is admitted for this process");
++   }
++
+    kr = dw_call(NativeAdrenoMethodQuery, NULL, 0, &dw.params, sizeof(dw.params));
+    if (kr == KERN_SUCCESS && dw.params.abi_version != NativeAdrenoAbiVersion)
+       kr = kIOReturnUnsupported;
+@@ -1061,7 +1096,7 @@
+  * the render server and none for a small client (a BO past its budget is released, 0019). The age (TU_DARWIN_BO_CACHE_AGE_MS) gives
+  * back whatever an idle process cached, so a budget costs wired memory only while its client allocates. */
+ #ifndef TU_DARWIN_SURFACE_BYTES
+-#define TU_DARWIN_SURFACE_BYTES (2048ull * 2732 * 4)
++#define TU_DARWIN_SURFACE_BYTES (3000ull * 2120 * 4)
+ #endif
+ static uint64_t
+ darwin_cache_default_mb(bool small)
+@@ -3416,6 +3451,8 @@
+     * chip id (0x43050a01) alone. */
+    if (info->chip_id == 0x43050a01)
+       device->dev_id.gpu_id = 740;
++   if (info->chip_id == 0x43051401)
++      device->dev_id.gpu_id = 750;
+    /* Gen8 ids do not decode either (0x44050001 would read as 6850): the A830 of SM8750, which Adreno830 reports. */
+    if (info->chip_id == 0x44050001)
+       device->dev_id.gpu_id = 830;
+@@ -3433,7 +3470,8 @@
+    device->has_raytracing = false;
+    device->has_preemption = false;
+    device->is_perf_cntr_selectable = false;
+-   device->has_cached_coherent_memory = !!(info->flags & NativeAdrenoDeviceCachedCoherent);
++   device->has_cached_coherent_memory = /* Caihong's Query reports verified coherent owned allocations in bit 1. */
++      !!(dw.params.flags & (1u << 1));
+    device->has_host_import = !!(dw.params.flags & NativeAdrenoParamsHostImport);
+    device->submitqueue_priority_count = 1;
+ 

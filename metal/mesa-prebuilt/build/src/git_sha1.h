@@ -1,0 +1,1 @@
+#define MESA_GIT_SHA1 " (git-6faf5977d5)"

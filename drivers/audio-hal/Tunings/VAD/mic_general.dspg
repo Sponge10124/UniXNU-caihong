@@ -1,0 +1,22 @@
+graphName mic_general
+
+; I/O
+in in
+out out
+
+; Boxes
+box NFP nfnp 1 1 ; Non Finite Protection
+box AUVolume (aufx voli appl) 1 1
+
+; Formats
+format inputFormat (48000 4)
+format outputFormat (48000 4)
+
+; Wires
+wire (in 0) (NFP 0) inputFormat
+wire (NFP 0) (AUVolume 0) inputFormat
+wire (AUVolume 0) (out 0) outputFormat
+
+; Parameters
+param volu 0
+wireGraphParam volu (AUVolume 1601402742 0 0)

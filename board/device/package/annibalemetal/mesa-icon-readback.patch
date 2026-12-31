@@ -1,0 +1,32 @@
+--- a/src/compiler/air/air_metal_texture.inc
++++ b/src/compiler/air/air_metal_texture.inc
+@@ -1,3 +1,4 @@
++#include <os/log.h>
+ /*
+  * Textures over a caller's buffer, and views of a texture, included into air_metal.c.
+  *
+@@ -316,6 +317,24 @@
+    }
+    backing->hashed = true;
+    backing->hash = rows_hash(bytes, span);
++   /* Only count pixels of the icon-size BGRA8 readback. Never log image data. */
++   if (backing->texture->shape.pixel_format == 80 &&
++       backing->texture->shape.width == 256 && backing->texture->shape.height == 256 &&
++       backing->row_bytes == 1024 && span >= 256 * 1024 &&
++       getenv("RWA_BUFFER_TEXTURE_COPY")) {
++      static unsigned count;
++      unsigned n = __atomic_add_fetch(&count, 1, __ATOMIC_RELAXED);
++      if (n <= 96 || !(n & (n - 1))) {
++         unsigned clear[2] = {0}, dark[2] = {0};
++         for (unsigned i = 0; i < 65536; i++) {
++            const unsigned char *px = (const unsigned char *)bytes + 4 * i;
++            clear[i >> 15] += px[3] == 0;
++            dark[i >> 15] += px[3] >= 250 && px[0] < 8 && px[1] < 8 && px[2] < 8;
++         }
++         os_log(OS_LOG_DEFAULT, "CaihongAnnibaleMetal: v21 readback=%u clear=%u/%u dark=%u/%u",
++                n, clear[0], clear[1], dark[0], dark[1]);
++      }
++   }
+    /* ANNIBALE_THUMBS diagnostic: what the first writebacks carried, and where to */
+    static unsigned said;
+    if (said < 64 && getenv("ANNIBALE_THUMBS")) {

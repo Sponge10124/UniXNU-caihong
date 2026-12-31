@@ -1,0 +1,28 @@
+--- a/iokit/Kernel/IOWorkLoop.cpp
++++ b/iokit/Kernel/IOWorkLoop.cpp
+@@ -706,7 +706,24 @@
+ 		result = false;
+ 	} else if (IOEventSource::kActive & inEventSource->flags) {
+ 		result = true;
+-#if __has_feature(ptrauth_member_function_pointer_type_discrimination)
++#if defined(XNU_BOARD_OPD2404) && XNU_BOARD_OPD2404
++	} else if (OSDynamicCast(IOInterruptEventSource, inEventSource) ||
++	    inEventSource->metaCast("AppleUSBRequestCompleter") ||
++	    inEventSource->metaCast("AppleUSBNCMDataPoller") ||
++	    inEventSource->metaCast("IOHIDAsyncReportQueue") ||
++	    inEventSource->metaCast("HIDMTQueueEventSource") ||
++	    inEventSource->metaCast("IOInterruptQueueEventSource") ||
++	    inEventSource->metaCast("IOServiceStateNotificationEventSource") ||
++	    inEventSource->metaCast("IOUserNetworkRxCompletionQueue") ||
++	    inEventSource->metaCast("IOUserNetworkRxSubmissionQueue") ||
++	    inEventSource->metaCast("IOUserNetworkTxCompletionQueue") ||
++	    inEventSource->metaCast("IOUserNetworkTxSubmissionQueue") ||
++	    inEventSource->metaCast("IOUserNetworkRxCompletionQueueCompat") ||
++	    inEventSource->metaCast("IOUserNetworkRxSubmissionQueueCompat") ||
++	    inEventSource->metaCast("IOUserNetworkTxCompletionQueueCompat") ||
++	    inEventSource->metaCast("IOUserNetworkTxSubmissionQueueCompat")) {
++		result = true;
++#elif __has_feature(ptrauth_member_function_pointer_type_discrimination)
+ 	} else if (OSDynamicCast(IOInterruptEventSource, inEventSource) ||
+ 	    inEventSource->metaCast("AppleUSBRequestCompleter")) {
+ 		result = true;

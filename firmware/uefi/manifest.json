@@ -1,0 +1,26 @@
+{
+  "group": "uefi",
+  "device": "OPD2404",
+  "files": [
+    {
+      "path": "uefi/SILICIUM_UEFI.fd",
+      "bytes": 3145728,
+      "sha256": "188d7004eec889ad8903884c5f6ba3f42852c287f66e6d01d97c6f8ece273387",
+      "description": "OPD2404 Mu-Silicium UEFI image (5 GiB high aperture / 4.75 GiB fallback, compatible with 8/12/16 GB RAM)"
+    },
+    {
+      "path": "uefi/caihong.dtb",
+      "bytes": 1130081,
+      "sha256": "1bc30046ac8a8ba5dcc2e9254356deb5b6c5acd5b9f5b8deff1abd366c348017",
+      "description": "OPD2404 stock/UEFI device tree blob (16 GB reference; supply your own DTB for 8/12 GB RAM)"
+    }
+  ],
+  "optional_files": [
+    {
+      "path": "uefi/SILICIUM_UEFI_R5_13G.fd",
+      "bytes": 3145728,
+      "sha256": "85af1e5fb27a48a993e3b6a026d165a48efc1e669f55e2386d9f6dc177c0d418",
+      "description": "OPD2404 R5 13 GiB guarded UEFI image (enables 12.952 GiB primary / 12.9526 GiB trial on 16 GB RAM models)"
+    }
+  ]
+}

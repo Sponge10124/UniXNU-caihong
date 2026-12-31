@@ -1,0 +1,66 @@
+--- a/src/compiler/air/air_metal_texture.inc
++++ b/src/compiler/air/air_metal_texture.inc
+@@ -263,6 +263,29 @@
+  * wait for that work ("fd bo prep slow"), and most of these textures are images the caller
+  * wrote once: SpringBoard's glyph surfaces that go through rw_surface_through_copy.
+  */
++static void
++icon_counts(struct rwa_buffer_texture *backing, const char *bytes, size_t span, bool download)
++{
++   /* Only count pixels of the icon-size BGRA8 readback. Never log image data. */
++   if (backing->texture->shape.pixel_format == 80 &&
++       backing->texture->shape.width == 256 && backing->texture->shape.height == 256 &&
++       backing->row_bytes == 1024 && span >= 256 * 1024 &&
++       getenv("RWA_BUFFER_TEXTURE_COPY")) {
++      static unsigned count[2];
++      unsigned n = __atomic_add_fetch(&count[download], 1, __ATOMIC_RELAXED);
++      if (n <= 96 || !(n & (n - 1))) {
++         unsigned clear[2] = {0}, dark[2] = {0};
++         for (unsigned i = 0; i < 65536; i++) {
++            const unsigned char *px = (const unsigned char *)bytes + 4 * i;
++            clear[i >> 15] += px[3] == 0;
++            dark[i >> 15] += px[3] >= 250 && px[0] < 8 && px[1] < 8 && px[2] < 8;
++         }
++         os_log(OS_LOG_DEFAULT, "CaihongAnnibaleMetal: v22 download=%u seq=%u clear=%u/%u dark=%u/%u",
++                (unsigned)download, n, clear[0], clear[1], dark[0], dark[1]);
++      }
++   }
++}
++
+ static int
+ buffer_texture_upload(struct rwa_buffer_texture *backing, char *why, size_t why_size)
+ {
+@@ -287,6 +310,7 @@
+       upload_count.unchanged++;
+       return 0;
+    }
++   icon_counts(backing, bytes, span, false);
+    if (rwa_texture_write(backing->texture, 0, 0, NULL, NULL, bytes, backing->row_bytes, why,
+                          why_size) != 0)
+       return -1;
+@@ -317,24 +341,7 @@
+    }
+    backing->hashed = true;
+    backing->hash = rows_hash(bytes, span);
+-   /* Only count pixels of the icon-size BGRA8 readback. Never log image data. */
+-   if (backing->texture->shape.pixel_format == 80 &&
+-       backing->texture->shape.width == 256 && backing->texture->shape.height == 256 &&
+-       backing->row_bytes == 1024 && span >= 256 * 1024 &&
+-       getenv("RWA_BUFFER_TEXTURE_COPY")) {
+-      static unsigned count;
+-      unsigned n = __atomic_add_fetch(&count, 1, __ATOMIC_RELAXED);
+-      if (n <= 96 || !(n & (n - 1))) {
+-         unsigned clear[2] = {0}, dark[2] = {0};
+-         for (unsigned i = 0; i < 65536; i++) {
+-            const unsigned char *px = (const unsigned char *)bytes + 4 * i;
+-            clear[i >> 15] += px[3] == 0;
+-            dark[i >> 15] += px[3] >= 250 && px[0] < 8 && px[1] < 8 && px[2] < 8;
+-         }
+-         os_log(OS_LOG_DEFAULT, "CaihongAnnibaleMetal: v21 readback=%u clear=%u/%u dark=%u/%u",
+-                n, clear[0], clear[1], dark[0], dark[1]);
+-      }
+-   }
++   icon_counts(backing, bytes, span, true);
+    /* ANNIBALE_THUMBS diagnostic: what the first writebacks carried, and where to */
+    static unsigned said;
+    if (said < 64 && getenv("ANNIBALE_THUMBS")) {

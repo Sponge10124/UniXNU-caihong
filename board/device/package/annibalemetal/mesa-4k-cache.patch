@@ -1,0 +1,21 @@
+--- a/src/freedreno/drm/freedreno_priv.h
++++ b/src/freedreno/drm/freedreno_priv.h
+@@ -111,7 +111,7 @@
+ struct fd_bo_cache {
+    const char *name;
+    simple_mtx_t lock;
+-   struct fd_bo_bucket cache_bucket[14 * 4];
++   struct fd_bo_bucket cache_bucket[16 * 4];
+    int num_buckets;
+    time_t time;
+ };
+--- a/src/freedreno/drm/freedreno_bo_cache.c
++++ b/src/freedreno/drm/freedreno_bo_cache.c
+@@ -90,6 +90,7 @@
+ add_bucket(struct fd_bo_cache *cache, int size)
+ {
+    unsigned int i = cache->num_buckets;
++   if (i >= ARRAY_SIZE(cache->cache_bucket)) return;
+    struct fd_bo_bucket *bucket = &cache->cache_bucket[i];
+ 
+    assert(i < ARRAY_SIZE(cache->cache_bucket));

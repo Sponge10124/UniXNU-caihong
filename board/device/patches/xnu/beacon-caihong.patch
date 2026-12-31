@@ -1,0 +1,29 @@
+--- a/osfmk/arm/arm_init.c
++++ b/osfmk/arm/arm_init.c
+@@ -354,6 +354,8 @@
+ 	DTEntry chosen = NULL;
+ 	unsigned int dt_entry_size = 0;
+ 
++	/* caihong bring-up beacon (temporary): stage 1 (PA, identity-mapped early) */
++	*(volatile uint64_t *)0x8C4000000ULL = 0xBEA00001ULL;
+ 	arm_setup_pre_sign();
+ 
+ 	arm_slide_rebase_and_sign_image();
+@@ -371,6 +373,8 @@
+ 
+ 	PE_init_platform(FALSE, args); /* Get platform expert set up */
+ 	boot_progress_init();
++	/* caihong bring-up beacon (temporary): stage 2 (PA, identity-mapped early) */
++	*(volatile uint64_t *)0x8C4000000ULL = 0xBEA00002ULL;
+ 
+ #if __arm64__
+ 	configure_timer_apple_regs();
+@@ -531,6 +535,8 @@
+ 	__builtin_arm_wsr("pan", 1);
+ #endif  /* __ARM_PAN_AVAILABLE__ */
+ 
++	/* caihong bring-up beacon (temporary): stage 3 (PA, identity-mapped early) */
++	*(volatile uint64_t *)0x8C4000000ULL = 0xBEA00003ULL;
+ 	boot_progress_stage("arm_vm_init enter");
+ 	arm_vm_init(xmaxmem, args);
+ 	boot_progress_stage("arm_vm_init returned");

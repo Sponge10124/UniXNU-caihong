@@ -1,0 +1,56 @@
+--- a/osfmk/arm64/sleh.c
++++ b/osfmk/arm64/sleh.c
+@@ -1236,6 +1236,24 @@
+ 	}
+ #endif /* __has_feature(ptrauth_calls) */
+ 
++	if (PSR64_IS_USER(get_saved_state_cpsr(state))) {
++		extern int proc_selfpid(void);
++		extern void proc_name(int pid, char *buf, int size);
++		char pname[32] = {};
++		int pid = proc_selfpid();
++		proc_name(pid, pname, sizeof(pname));
++		if (pname[0] == 'S' && pname[1] == 'p' && pname[2] == 'r') {
++			arm_saved_state64_t *ss = saved_state64(state);
++			char msg[241] = {};
++			if (ss->x[0] >= 0x100000000ULL && ss->x[0] < 0x8000000000ULL) {
++				if (copyin(ss->x[0], msg, 240) == 0) {
++					for (int i = 0; i < 240; i++) if (msg[i] && (msg[i] < 0x20 || msg[i] > 0x7e)) msg[i] = '.';
++				}
++			}
++			printf("[TRAP] %s[%d] pc=0x%llx msg=%.240s\n",
++			    pname, pid, ss->pc, msg);
++		}
++	}
+ 	codes[1] = get_saved_state_pc(state);
+ 	exception_triage(exception, codes, numcodes);
+ 	__builtin_unreachable();
+--- a/bsd/kern/kern_exec.c
++++ b/bsd/kern/kern_exec.c
+@@ -8188,6 +8188,10 @@
+ #if defined(XNU_OWNER_DATA_MOUNT) && XNU_OWNER_DATA_MOUNT
+ 	int data_error = native_owner_data_prepare(p, (user_addr_t)scratch_addr);
+ 	if (data_error) panic("offline scratch Data mount failed: %d", data_error);
++	extern int sheng_boot_watchdog_policy(void *, uint64_t);
++	int policy_error = sheng_boot_watchdog_policy(p, (uint64_t)scratch_addr);
++	if (policy_error) printf("sheng watchdog launch policy failed: %d\n", policy_error);
++	else printf("sheng watchdog launch policy applied\n");
+ #endif
+ #if CONFIG_MEMORYSTATUS
+ 	(void) memorystatus_init_at_boot_snapshot();
+--- a/bsd/kern/kern_exit.c
++++ b/bsd/kern/kern_exit.c
+@@ -1892,6 +1892,13 @@
+ 	task_t task = proc_task(p);
+ 
+ 
++	if (!strcmp(p->p_name, "SpringBoard") || !strcmp(p->p_name, "backboardd") || !strcmp(p->p_name, "PreBoard")) {
++		printf("[EXIT] %s[%d] rv=0x%x sig=%d ns=%u code=0x%llx cs=0x%x\n",
++		    p->p_name, proc_getpid(p), rv, WTERMSIG(rv),
++		    p->p_exit_reason ? p->p_exit_reason->osr_namespace : 0,
++		    p->p_exit_reason ? (unsigned long long)p->p_exit_reason->osr_code : 0ULL,
++		    proc_getcsflags(p));
++	}
+ 	if (p->p_crash_behavior != 0 || p == initproc) {
+ 		proc_handle_critical_exit(p, rv);
+ 	}

@@ -1,0 +1,35 @@
+# caihong stage 0: a plain XNU image. No storage, GPU, owner model or Data seed yet;
+# those arrive with the caihong drivers. Keep this list minimal so the first build
+# only proves the board file, the source tree and the toolchain.
+CONFIG_XNU_BUILD_ARCHIVES=y
+# CONFIG_XNU_BOOT_PROGRESS is not set   # diagnostic off for the clean -v test
+CONFIG_XNU_CRYPTO_BOOTSTRAP="prelinked"
+# The arm64 arch fragment (profiles/arch/arm64/configs/common.config) enables the
+# native AES fixture, which build-xnu-4k-baseline.sh only accepts together with a
+# prelinked crypto bootstrap and the original Apple AES/crypto prelink closure.
+# Stage 0 keeps the source corecrypto provider instead; restore native AES when the
+# storage stack (and the prelinked closure it needs) lands.
+CONFIG_XNU_NATIVE_AES=y
+CONFIG_XNU_DT_PANIC_REGION=y
+CONFIG_XNU_ARMVIRT_PLATFORM=n
+CONFIG_XNU_SOURCE_MOCKFS=n
+CONFIG_XNU_KERNEL_CHAINED_FIXUPS=y
+CONFIG_XNU_EXTRA_LD_ARCHIVES="-Wl,-force_load,{tree}/build/caihong-platform-power/libCaihongPlatformPower.a -Wl,-force_load,{tree}/build/caihong-pmgr-nub/libCaihongPmgrNub.a -Wl,-force_load,{tree}/build/io-storage-family/libStorageBindings.a -Wl,-force_load,{tree}/build/verified-root/libVerifiedRoot.a"
+CONFIG_XNU_NATIVE_LEGACY_DISPLAY=y
+# CONFIG_XNU_NATIVE_ADRENO is not set
+CONFIG_XNU_NATIVE_RAM_BLOCK=y
+CONFIG_XNU_NATIVE_UFS=y
+# CONFIG_XNU_NATIVE_VIRTIO_BLOCK is not set
+# CONFIG_XNU_SOURCE_STORAGE is not set
+# CONFIG_XNU_SOURCE_STORAGE_TABLES is not set
+# CONFIG_XNU_VERIFIED_ROOT_PROBE is not set
+CONFIG_XNU_OWNER_ROOT_AUDIT=y
+CONFIG_XNU_OWNER_ROOT_TRUST=y
+CONFIG_XNU_OWNER_CACHE_MOUNT=y
+CONFIG_XNU_OWNER_CACHE_STARTUP=y
+CONFIG_XNU_OWNER_BOOT_MANIFEST=y
+CONFIG_XNU_OWNER_DATA_MOUNT=y
+CONFIG_XNU_OWNER_UNION_SYSTEMOS=y
+CONFIG_XNU_OWNER_DATA_VOLUME_UUID="F8FC4EE2-E337-455F-8CA6-B7437C2312B5"
+CONFIG_XNU_OWNER_CACHE_VOLUME_UUID="8846FE78-2910-4297-AF97-D59BB6F8FC16"
+CONFIG_XNU_OWNER_ROOT_VOLUME_UUID="04769D26-2CA0-4825-B443-E2E5F88300F2"

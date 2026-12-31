@@ -1,0 +1,34 @@
+# OPD2404 (OnePlus Pad Pro / SM8650) proprietary firmware inputs for iPadOS 27.0.1 (24A446).
+# Extract these from your own OPD2404 tablet (ColorOS 14.1) and place them under firmware/.
+# Format: path|sha256
+
+# uefi (required universal 4.75 GiB FD + stock DTB)
+uefi/SILICIUM_UEFI.fd|188d7004eec889ad8903884c5f6ba3f42852c287f66e6d01d97c6f8ece273387
+uefi/caihong.dtb|1bc30046ac8a8ba5dcc2e9254356deb5b6c5acd5b9f5b8deff1abd366c348017
+
+# uefi (OPTIONAL: R5 13 GiB RAM_High FD for 16 GB RAM models -> 12.952 GiB XNU window;
+# rebuild from Mu-Silicium + board/uefi/r5-13g/{MemoryMapLib.c,DarwinBoot.c})
+# uefi/SILICIUM_UEFI_R5_13G.fd|85af1e5fb27a48a993e3b6a026d165a48efc1e669f55e2386d9f6dc177c0d418
+
+# pad-info
+pad-info/live.dtb|9dbcab815a374576de229fd956f3cfc8a380698e7c205d05a4ce4069abf0c8db
+pad-info/vpu33_4v.mbn|bfedc3257f5e4ebbfd656f3baa0c8b170415e735fdfc540cdd191889aa924e4e
+
+# adreno
+adreno/gen70900_aqe.fw|25237c161d727b8ea92b4beb837a31651b44ea78bfc34d95672af8f346a45825
+adreno/gen70900_sqe.fw|a739a1ef14e4418c5a1f1e1da444deb71aeeb4a31370ab41a4dddf378ab5683d
+adreno/gen70900_zap.mbn|ceb7b63a674f738c1c3c90b03930f386d5f632185c89d2dbc9c6a78a345608ce
+adreno/gmu_gen70900.bin|9685f62c42543befcaee68d25355e16bf55cdb0d573bddcc9f6633f59eec3f72
+
+# novatek
+novatek/caihong_nt36532_csot.bin|d5fb133ca77ca43c4fea6e3a074174979f141e0f1466f3184373cc5784dcc1c5
+
+# bluetooth
+bluetooth/hmtbtfw20.tlv|cc59097d89e5024549c21c1f887b37b678599d92d8ecd841fe1a902e4a3a9542
+bluetooth/hmtnv20.bin|5f96f5d9aeeab63a3e4209961ae017b66d555e22e1eedb510c9727f587bb26f2
+
+# wcn7850
+wcn7850/amss.bin|09e0cf01d291d83881a059ebc52b548837050f0be572a361bf5ac7cf93a78cc8
+wcn7850/bdwlan.elf|234d4007e2f8d77fc102c4ddbfb779bd1e980704848e6af033a174bff3f0f9bc
+wcn7850/m3.bin|7ceba57bbcba2db76bf50e1d26432c4370221f27b6842bf98cba936d8336d3c6
+wcn7850/regdb.bin|b16bf3cd845604f74054c929ad75bd6e204f08396991097716f1145498315362
