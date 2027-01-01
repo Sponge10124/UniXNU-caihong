@@ -92,6 +92,7 @@ arm64-memorystatus-idle-warn.patch
 zzzz-sheng-ipados18-bringup.patch
 sheng-platform-sleep.patch
 zzyf-sheng-amp.patch
+opd2404-edge-pset-guard.patch
 opd2404-user-va-11417.patch
 fix-t0sz-user-placement.patch
 fix-ip-kotype.patch

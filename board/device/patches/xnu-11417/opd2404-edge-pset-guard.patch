@@ -1,0 +1,17 @@
+diff --git a/osfmk/kern/sched_clutch.c b/osfmk/kern/sched_clutch.c
+--- a/osfmk/kern/sched_clutch.c
++++ b/osfmk/kern/sched_clutch.c
+@@ -1467,7 +1467,12 @@
+ static uint32_t
+ sched_edge_clutch_bucket_group_preferred_cluster(sched_clutch_bucket_group_t clutch_bucket_group)
+ {
+-	return os_atomic_load(&clutch_bucket_group->scbg_preferred_cluster, relaxed);
++	uint32_t cluster_id = os_atomic_load(&clutch_bucket_group->scbg_preferred_cluster, relaxed);
++	/* The preferred cluster's pset exists only after its first core registers; stay on the boot cluster until then. */
++	if (os_atomic_load(&pset_array[cluster_id], acquire) == PROCESSOR_SET_NULL) {
++		return pset0.pset_cluster_id;
++	}
++	return cluster_id;
+ }
+ 
+ static uint32_t

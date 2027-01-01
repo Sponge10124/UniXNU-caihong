@@ -282,13 +282,41 @@ def stage_baseline(args: argparse.Namespace) -> None:
     rel_dir.mkdir(parents=True, exist_ok=True)
 
     # 2. Copy kernel, userdata headers, runtime outputs into build/release-22G100/
+    # Derive root.header / system.json / trustcache.bundle / gpuaddon.bin aliases when
+    # upstream unixnu emits userdata-root.img/.json and owner-trust.bundle (credit: dhcm001).
+    udir = u_base / "userdata"
+    root_header = udir / "root.header"
+    if not root_header.is_file() and (udir / "userdata-root.img").is_file():
+        with (udir / "userdata-root.img").open("rb") as fh:
+            hdr = fh.read(4096)
+        if hdr[:8] != b"SHNGROOT":
+            raise SystemExit(f"userdata-root.img has no SHNGROOT manifest: {udir}")
+        root_header.write_bytes(hdr)
+    system_json = udir / "system.json"
+    if not system_json.is_file() and (udir / "userdata-root.json").is_file():
+        system_json.write_bytes((udir / "userdata-root.json").read_bytes())
+
+    rdir = u_base / "runtime"
+    generated = {}
+    if (rdir / "generated.json").is_file():
+        generated = json.loads((rdir / "generated.json").read_text())
+    trust_bundle = rdir / "trustcache.bundle"
+    if not trust_bundle.is_file():
+        for cand in (rdir / "owner-trust.bundle", Path(generated["trust_cache"]) if generated.get("trust_cache") else None):
+            if cand and Path(cand).is_file():
+                trust_bundle = Path(cand)
+                break
+    gpu_addon = rdir / "gpuaddon.bin"
+    if not gpu_addon.is_file() and generated.get("gpu_addon") and Path(generated["gpu_addon"]).is_file():
+        gpu_addon = Path(generated["gpu_addon"])
+
     copies = [
         (u_base / "kernel/kernel.macho", rel_dir / "kernel.macho"),
         (u_base / "kernel/kernel.json", rel_dir / "kernel.json"),
-        (u_base / "userdata/root.header", rel_dir / "root.header"),
-        (u_base / "userdata/system.json", rel_dir / "system-22G100.json"),
-        (u_base / "runtime/data.dbr", rel_dir / "data-22G100.dbr"),
-        (u_base / "runtime/trustcache.bundle", rel_dir / "trustcache.bundle"),
+        (root_header, rel_dir / "root.header"),
+        (system_json, rel_dir / "system-22G100.json"),
+        (rdir / "data.dbr", rel_dir / "data-22G100.dbr"),
+        (trust_bundle, rel_dir / "trustcache.bundle"),
     ]
     for src, dst in copies:
         if not src.is_file():
@@ -303,7 +331,7 @@ def stage_baseline(args: argparse.Namespace) -> None:
     vpu_mbn = find_fw("firmware/pad-info/vpu33_4v.mbn", "board/pad-info/vpu33_4v.mbn")
     with tempfile.TemporaryDirectory(prefix="fw-stage-") as td:
         tp = Path(td)
-        base_addon = u_base / "runtime/gpuaddon.bin"
+        base_addon = gpu_addon
         if not base_addon.is_file():
             import struct
             base_addon = tp / "empty-addon.bin"
@@ -356,20 +384,124 @@ def stage_rebuild(args: argparse.Namespace) -> None:
     run(cmd, env={"OPD_SKIP_BASELINE_BOOT_HASH": "1"}, dry_run=args.dry_run)
 
 
+def _extract_boot_kernel_segment(boot_img: Path, out_kernel: Path) -> None:
+    """Extract the Android boot image kernel segment (v0/v1/v2/v3/v4) for fv_inject.py."""
+    import struct
+    raw = boot_img.read_bytes()
+    if raw[:8] != b"ANDROID!":
+        raise SystemExit(f"Invalid Android boot image (missing ANDROID! magic): {boot_img}")
+    hv = struct.unpack_from("<I", raw, 40)[0]
+    if hv >= 3:
+        k_sz, _, _, hdr_sz = struct.unpack_from("<4I", raw, 8)
+        page = 4096
+        k_off = page * max(1, -(-hdr_sz // page))
+    else:
+        k_sz, _, _, _, _, _, _, page = struct.unpack_from("<8I", raw, 8)
+        k_off = page
+    out_kernel.write_bytes(raw[k_off:k_off + k_sz])
+
+
+def stage_arb_boot(args: argparse.Namespace) -> None:
+    """Build universal ARB=0 (unblown) & ARB=1 (1x blown) header_version=2 boot.img with ufswake.efi.
+
+    Integrates downstream dhcm001/UniXNU-caihong (public-22g100-boot) boot-chain logic:
+    - Injects ufswake.efi (UIC 0x18 DME_HIBERNATE_EXIT) into SILICIUM_UEFI.fd DXE FV.
+    - Adds [[driver]] path="fv:c41b0f6e-7d2a-4c5b-9f31-8a6e2d4c1b77" connect=false to unixnu.toml.
+    - Optionally computes full-envelope VerifiedRoot (224 MiB FAT32) for manifest v1 userdata.
+    - Packs Android boot header_version=2 with your device's DTB (never flashes or modifies fuses).
+    """
+    arb_tools = ROOT / "tools/arb-compat"
+    out_dir = ROOT / f"build/arb-boot-{args.build}"
+
+    if args.arb_source:
+        src_dir = args.arb_source.resolve()
+    else:
+        candidates = sorted(ROOT.glob(f"build/rebuild-{args.build}-*"), key=lambda p: p.stat().st_mtime, reverse=True)
+        src_dir = candidates[0] if candidates else (ROOT / "build/release-22G100")
+
+    if args.dtb:
+        dtb_path = args.dtb.resolve()
+    elif args.dry_run:
+        dtb_path = ROOT / "firmware/pad-info/live.dtb"
+    else:
+        dtb_path = find_fw(
+            "firmware/pad-info/live.dtb", "firmware/uefi/caihong.dtb", "board/firmware/caihong.dtb"
+        )
+    print(f">>> [arb-boot] Source: {src_dir} | DTB: {dtb_path} | Out: {out_dir}", flush=True)
+
+    env = {
+        "CAIHONG_FW": str(out_dir),
+        "CAIHONG_REPO": str(ROOT),
+    }
+    if args.simg:
+        env["CAIHONG_SIMG"] = str(args.simg.resolve())
+    else:
+        default_simg = ROOT / "build/unixnu-out/caihong" / OS_PROFILE / "opd2404_ipados18/userdata/userdata-root.simg"
+        if default_simg.is_file():
+            env["CAIHONG_SIMG"] = str(default_simg)
+
+    if args.dry_run:
+        run([sys.executable, "-B", str(arb_tools / "fv_inject.py")], env=env, dry_run=True)
+        if args.full_vroot:
+            run([sys.executable, "-B", str(arb_tools / "build_vroot_full.py")], env=env, dry_run=True)
+        pack_flags = [] if args.full_vroot else ["--keep-vroot"]
+        run([sys.executable, "-B", str(arb_tools / "pack_vroot_full.py"), *pack_flags], env=env, dry_run=True)
+        run([sys.executable, "-B", str(arb_tools / "make_boot.py"), "--dtb", str(dtb_path)], env=env, dry_run=True)
+        if args.with_reset:
+            run([sys.executable, "-B", str(arb_tools / "pack_resetdata.py"), *pack_flags], env=env, dry_run=True)
+            run([sys.executable, "-B", str(arb_tools / "make_boot.py"), "--reset", "--dtb", str(dtb_path)], env=env, dry_run=True)
+        return
+
+    src_boot = src_dir / "boot.img"
+    src_payload = src_dir / "payload.img"
+    if not src_boot.is_file() or not src_payload.is_file():
+        raise SystemExit(
+            f"Missing boot.img or payload.img in {src_dir}.\n"
+            f"Run `--stage baseline` or `--stage rebuild --build {args.build}` first, or pass --arb-source <dir>."
+        )
+    if not dtb_path.is_file():
+        raise SystemExit(f"Missing device DTB: {dtb_path} (pass --dtb /path/to/your-live.dtb)")
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    _extract_boot_kernel_segment(src_boot, out_dir / "author-kernel.bin")
+    shutil.copy2(src_payload, out_dir / "author-ramdisk-fat.img")
+    shutil.copy2(arb_tools / "ufswake.efi", out_dir / "ufswake.efi")
+    shutil.copy2(dtb_path, out_dir / "live-recovery-fdt.dtb")
+
+    _ensure_tiano_compress(False)
+    run([sys.executable, "-B", str(arb_tools / "fv_inject.py")], env=env)
+    if args.full_vroot:
+        if "CAIHONG_SIMG" not in env or not Path(env["CAIHONG_SIMG"]).is_file():
+            raise SystemExit("--full-vroot requires `--simg /path/to/userdata-root*.simg` (or built userdata-root.simg)")
+        run([sys.executable, "-B", str(arb_tools / "build_vroot_full.py")], env=env)
+    pack_flags = [] if args.full_vroot else ["--keep-vroot"]
+    run([sys.executable, "-B", str(arb_tools / "pack_vroot_full.py"), *pack_flags], env=env)
+    run([sys.executable, "-B", str(arb_tools / "make_boot.py"), "--dtb", "live-recovery-fdt.dtb"], env=env)
+    if args.with_reset:
+        run([sys.executable, "-B", str(arb_tools / "pack_resetdata.py"), *pack_flags], env=env)
+        run([sys.executable, "-B", str(arb_tools / "make_boot.py"), "--reset", "--dtb", "live-recovery-fdt.dtb"], env=env)
+    print(f">>> [arb-boot] Ready: {out_dir / 'boot-ufswake-vroot-v2.img'} (safe for fastboot boot on ARB=0 and ARB=1)", flush=True)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument(
         "--stage",
-        choices=("check", "ipsw", "awdl", "metal", "hal", "userdata", "xnu-base", "appsync", "baseline", "rebuild", "all"),
+        choices=("check", "ipsw", "awdl", "metal", "hal", "userdata", "xnu-base", "appsync", "baseline", "rebuild", "arb-boot", "all"),
         default="check",
         help="Pipeline stage to execute (default: check)",
     )
     ap.add_argument("--ipsw", type=Path, default=IPSW_DEFAULT, help="Path to iPad_Pro_M4_18.6.2_22G100_Restore.ipsw")
     ap.add_argument("--ipsw-cache", type=Path, default=ROOT / "build/ipsw/22G100", help="Target directory for extracted 22G100 IPSW artifacts")
     ap.add_argument("--skip-os-dmg", action="store_true", help="Skip 8 GiB OS DMG extraction in `--stage ipsw` (for quick kernelcache/DTB check)")
-    ap.add_argument("--build", default="041", help="Target rebuild profile for `--stage rebuild/all` (default: 041)")
+    ap.add_argument("--build", default="041", help="Target rebuild profile for `--stage rebuild/arb-boot/all` (default: 041)")
     ap.add_argument("--rtc-anchor", default="", help="Measured COUNTER,UTC pair from your tablet for builds 010..041")
     ap.add_argument("--baseline-dir", type=Path, default=None, help="Override baseline release directory")
+    ap.add_argument("--arb-source", type=Path, default=None, help="Source dir containing boot.img + payload.img for `--stage arb-boot`")
+    ap.add_argument("--dtb", type=Path, default=None, help="Device DTB for `--stage arb-boot` (default: firmware/pad-info/live.dtb)")
+    ap.add_argument("--simg", type=Path, default=None, help="Sparse userdata image for `--stage arb-boot --full-vroot`")
+    ap.add_argument("--full-vroot", action="store_true", help="Compute full-envelope vroot (224 MiB FAT32) for manifest v1 userdata")
+    ap.add_argument("--with-reset", action="store_true", help="Also emit one-shot data-reset=1 recovery boot image in `--stage arb-boot`")
     ap.add_argument("--data-ramdisk", type=Path, default=None, help="Reuse an existing preserved Data seed (.dbr); omit on first install to pass --init-data")
     ap.add_argument("--rust-toolchain", default="", help="Optional Rust toolchain name for NativeMetal (e.g. nightly)")
     ap.add_argument("--strict-hash", action="store_true", help="Enforce exact ColorOS 14.1 firmware SHA-256 match")
@@ -387,6 +519,7 @@ def main() -> int:
         "appsync": [stage_appsync],
         "baseline": [stage_baseline],
         "rebuild": [stage_rebuild],
+        "arb-boot": [stage_arb_boot],
         "all": [
             stage_check, stage_ipsw, stage_awdl, stage_metal, stage_hal,
             stage_userdata, stage_xnu_base, stage_appsync, stage_baseline, stage_rebuild,

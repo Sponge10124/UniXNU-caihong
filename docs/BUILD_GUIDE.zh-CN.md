@@ -7,7 +7,10 @@
 ## 0. 开始前须知
 
 - **编译主机**：Apple Silicon Mac（macOS），已安装完整版 Xcode（含 iOS Platform SDK），建议预留 **50 GB 以上**可用磁盘空间。
-- **目标设备**：一加平板 Pro（`OPD2404` / SM8650），已解锁 Bootloader；固件参考基线为 **ColorOS 14.1**。
+- **目标设备**：一加平板 Pro（`OPD2404` / SM8650），已解锁 Bootloader；**未熔断（ARB=0 / ColorOS 14.1）与一次熔断（ARB=1 / ColorOS 15+）设备均可使用**。
+- **熔断（ARB）安全说明（未熔断用户必读）**：
+  - ✅ 本指南中的 `fastboot boot`、`ufswake.efi`（非安全态 UFS 唤醒）与 `fastboot flash userdata`（或双系统 `unixnu`）**均不会改变设备熔断状态**。
+  - ⛔ **未熔断设备严禁**刷入 ColorOS 15+ 全量包/OTA/9008 救砖包或任何高版本 `xbl`/`abl`/`tz`/`boot`/`vendor_boot`/`init_boot`/`vbmeta` 分区——请只从平板当前已有系统只读提取固件，切勿升级底包。详见 [`ARB_COMPAT_AND_FUSE_SAFETY.zh-CN.md`](ARB_COMPAT_AND_FUSE_SAFETY.zh-CN.md)。
 - **硬件规格与分区差异（务必先看）**：
   - 仓库默认配置对应 **512 GB 存储 / 16 GB 内存** 参照机：
     - `board/device/board.toml` 中 `[userdata]` 默认 `first_lba = 3769068`、`last_lba = 123786234`（约 457.83 GiB）。
@@ -146,6 +149,10 @@ python3 scripts/build-opd2404-22G100.py --stage baseline
 
 # 9) 生成最终 Build 041 boot.img 并自动执行离线回归检查
 python3 scripts/build-opd2404-22G100.py --stage rebuild --build 041 --rtc-anchor "10000,$(date +%s)"
+
+# 10)（推荐：未熔断 ARB=0 与一次熔断 ARB=1 通用）注入 ufswake.efi 并生成 header_version=2 启动镜像
+#     - 如设备为 manifest v1 userdata / 双系统 unixnu，额外追加 `--simg /path/to/userdata-root.simg --full-vroot`
+python3 scripts/build-opd2404-22G100.py --stage arb-boot --build 041 --dtb firmware/pad-info/live.dtb --with-reset
 ```
 
 ### 关于两个常见参数/细节的说明
@@ -175,15 +182,18 @@ fastboot flash userdata build/unixnu-out/caihong/ipados-18.6.2-22G100/opd2404_ip
 fastboot reboot bootloader
 ```
 
-### 5.2 启动 iPadOS（推荐始终使用 `fastboot boot`）
+### 5.2 启动 iPadOS（推荐始终使用 `fastboot boot`，不改熔断状态）
 
 ```bash
-fastboot boot build/rebuild-041-*/boot.img
+# 未熔断（ARB=0）与一次熔断（ARB=1）通用镜像：
+fastboot boot build/arb-boot-041/boot-ufswake-vroot-v2.img
+# 若仅在未熔断 ColorOS 14.1 设备上测试主线 v0 镜像，也可用：
+# fastboot boot build/rebuild-041-*/boot.img
 ```
 
 > **安全红线**：
-> - **不要**使用 `fastboot flash boot` 覆盖 Android 原厂 `boot` 分区，始终用 `fastboot boot` 从 RAM 临时启动，重启即可安全回到 Android / Fastboot。
-> - 日常更新新编的 `boot.img` 时，**不要**给内核传 `data-reset=1`，否则会清空 64 GiB 持久化 APFS Data 分区。
+> - **不要**使用 `fastboot flash boot`（或刷写 `abl`/`xbl`/`tz`/`vendor_boot`/`init_boot`/`vbmeta`），始终用 `fastboot boot` 从 RAM 临时启动，既不破坏原厂 Android，也**绝不会改变熔断状态**。
+> - 日常更新新编的 `boot.img` 时，**不要**给内核传 `data-reset=1`，否则会清空 64 GiB 持久化 APFS Data 分区（仅当 Data 卷损坏出现 `errno 92` 时临时使用一次 `boot-resetdata-v2.img`）。
 
 ---
 

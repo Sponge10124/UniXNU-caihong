@@ -79,3 +79,4 @@ local.toml
 !board/device/scripts/policies/**/*.bin
 !metal/NativeMetal-fuxi/rust/harness-host/assets/**
 !upstream/QcaBluetooth/out/**
+!tools/arb-compat/ufswake.efi

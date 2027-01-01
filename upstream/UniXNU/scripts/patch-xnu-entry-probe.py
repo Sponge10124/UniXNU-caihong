@@ -44,7 +44,10 @@ MMU_ENABLE_VA = 0xFFFFFFF00B9D2330   # msr SCTLR_EL1, x0
 AFTER_MMU_VA = 0xFFFFFFF00B9D2350    # mov x0, #0x300000
 PANIC_VA = 0xFFFFFFF00BF69B04      # _panic
 VINFO_VA = 0xFFFFFFF00C0A2970      # _vinfo
-PANIC_CAVE_END = 0xFFFFFFF00B9D0FF0
+# End of the zero padding after the probe caves; +0x10 still lies in verified zero fill
+# (first code byte after the padding is at ...9013 in the 22G100 kernel), leaving room
+# for LLVM 20 codegen of xnu-panic-screen.c (0xa37 bytes vs 0xa30 under LLVM 23).
+PANIC_CAVE_END = 0xFFFFFFF00B9D1000
 CAVE_SIZE = 0x60
 CAVES = {1: 0xFFFFFFF00B9D0500, 2: 0xFFFFFFF00B9D0560, 3: 0xFFFFFFF00B9D05C0, 4: 0xFFFFFFF00B9D0620}
 TIMEBASE = 19200000

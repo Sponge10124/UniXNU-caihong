@@ -198,7 +198,7 @@ def main():
         manifest = DRV / "rust/native-metal-v2-ffi/Cargo.toml"
         rust_env = dict(
             env,
-            CARGO_NET_OFFLINE="true",
+            CARGO_NET_OFFLINE=os.environ.get("CARGO_NET_OFFLINE", "true"),
             IPHONEOS_DEPLOYMENT_TARGET=args.ios_version,
             RUSTC_BOOTSTRAP="1",
             **{

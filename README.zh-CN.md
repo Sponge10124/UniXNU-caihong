@@ -7,6 +7,11 @@
 > **隐私与合规说明**：本仓库已彻底清理所有个人序列号、ECID/UDID、真实 Wi-Fi/蓝牙 MAC 地址、个人设备取证日志、截图、Apple IPSW 与高通/一加专有固件二进制。详见 [docs/PRIVACY_AND_BUILD_AUDIT.md](docs/PRIVACY_AND_BUILD_AUDIT.md)。
 >
 > **完整从零构建指南**（含克隆后逐步命令、固件提取、SKU 差异与 Windows 用户方案）：见 [docs/BUILD_GUIDE.zh-CN.md](docs/BUILD_GUIDE.zh-CN.md)。
+>
+> **熔断（ARB）兼容性与安全红线**：
+> - ✅ **未熔断（ARB=0 / ColorOS 14.1）** 与 **一次熔断（ARB=1 / ColorOS 15+）** 的 OPD2404 设备**均可启动**（使用 `--stage arb-boot` 生成 `ufswake` + `header_version=2` 通用镜像）。
+> - 🛡️ **不会改变熔断状态**：使用本仓库的 `fastboot boot` 临时启动、运行 `ufswake.efi`（非安全态单条 `UIC 0x18` 唤醒 UFS）、以及首次 `fastboot flash userdata`（或双系统 `unixnu`）**均不会烧写高通 QFPROM 防回滚熔丝**。
+> - ⛔ **未熔断设备严禁**：刷入 ColorOS 15+ 官方全量包/OTA/9008 线刷包或高版本 `xbl`/`abl`/`tz`/`boot`/`vendor_boot`/`init_boot`/`vbmeta` 等分区——只有刷入并冷启动高版本官方底层固件才会永久触发熔断！详见 [docs/ARB_COMPAT_AND_FUSE_SAFETY.zh-CN.md](docs/ARB_COMPAT_AND_FUSE_SAFETY.zh-CN.md)。
 
 ## 硬件与功能支持状态（iPadOS 18.6.2 / `22G100`）
 
@@ -117,6 +122,10 @@ python3 scripts/build-opd2404-22G100.py --stage baseline
 # 6) 构建最终 Build 041 boot.img 并自动执行主机离线回归检查
 #    请将 COUNTER,UTC 替换为你本机实测的 PMIC 计数器与当前 UTC 秒数
 python3 scripts/build-opd2404-22G100.py --stage rebuild --build 041 --rtc-anchor COUNTER,UTC
+
+# 7)（推荐，兼容未熔断 ARB=0 与一次熔断 ARB=1）注入 ufswake.efi 并生成 header_version=2 通用启动镜像
+#    - 若你的 userdata/unixnu 为 manifest v1，额外追加 `--simg /path/to/userdata-root.simg --full-vroot`
+python3 scripts/build-opd2404-22G100.py --stage arb-boot --build 041 --dtb firmware/pad-info/live.dtb --with-reset
 ```
 
 也可以先用 `--dry-run` 预览完整构建命令序列：
@@ -136,12 +145,24 @@ python3 scripts/build-opd2404-22G100.py --stage all --rtc-anchor 10000,179840000
 # fastboot flash userdata build/unixnu-out/caihong/ipados-18.6.2-22G100/opd2404_ipados18/userdata/userdata-root.simg
 # fastboot reboot bootloader
 
-# 强烈推荐：使用 RAM 临时启动测试（绝不覆盖 Android boot 分区）
-fastboot boot build/rebuild-041-*/boot.img
+# 强烈推荐：使用 RAM 临时启动测试（绝不覆盖 Android boot 分区，绝不改变熔断状态）
+# 未熔断（ARB=0）与一次熔断（ARB=1）通用 v2 镜像：
+fastboot boot build/arb-boot-041/boot-ufswake-vroot-v2.img
+# 或主线 v0 镜像（仅未熔断 ColorOS 14.1 ABL）：
+# fastboot boot build/rebuild-041-*/boot.img
 ```
 
-> **安全提醒**：新镜像务必优先使用 `fastboot boot` 临时验证；除刻意重置 iPadOS 数据外，不要传 `data-reset=1`。
+> **安全提醒**：新镜像务必始终使用 `fastboot boot` 临时启动，**严禁 `fastboot flash boot / abl / xbl / tz / vendor_boot / init_boot`**；除刻意重置 iPadOS 数据外，不要传 `data-reset=1`。
+
+## 上下游贡献者与致谢
+
+完整归属与第三方许可边界见 [NOTICE.md](NOTICE.md)：
+
+- **上游（Upstream）**：[UniXNU](https://github.com/UniXNU/UniXNU)、[UniXNU-sheng](https://github.com/UniXNU/UniXNU-sheng)、`breezeczz`（OPD2404 / `caihong` 早期适配）、`NativeMetal`（`fuxi`）、Mesa（`freedreno`）、`Ath12kWifi`、`QcaBluetooth`、Mu-Silicium / EDK2。
+- **本主线（Mainline）**：[Sponge10124/UniXNU-caihong](https://github.com/sponge10124/UniXNU-caihong)（OPD2404 原生 `arm64e` iPadOS 18.6.2 `22G100` 完整移植与 Build 001–041 系统修复）。
+- **下游合入（Downstream）**：[dhcm001/UniXNU-caihong (`public-22g100-boot`)](https://github.com/dhcm001/UniXNU-caihong/tree/public-22g100-boot) / `caihong-22G100 contributors`（贡献：一次熔断与未熔断通用启动链 `tools/arb-compat/`——`ufswake.c`/`.efi`、`fv_inject.py`、`make_boot.py` v2 封装、full-envelope `vroot` 与 `data-reset=1` 恢复镜像，以及 `opd2404-edge-pset-guard`、`PANIC_CAVE_END`、LLVM 20 `pac` 兼容和 `stage_baseline` 修复）。
 
 ## 许可证
 
-遵循 [BSD-2-Clause-Patent](LICENSE) 许可证（与上游 [UniXNU](https://github.com/UniXNU/UniXNU) 一致）。
+- 本仓库主线代码及上游派生补丁遵循 [BSD-2-Clause-Patent](LICENSE)（与上游 [UniXNU](https://github.com/UniXNU/UniXNU) 一致）。
+- 合入自下游的 [`tools/arb-compat/`](tools/arb-compat/) 独立启动链工具保留其原有 **MITNC-1.1** 许可证（见 [`tools/arb-compat/LICENSE-MITNC-1.1`](tools/arb-compat/LICENSE-MITNC-1.1) 与 [NOTICE.md](NOTICE.md)）。

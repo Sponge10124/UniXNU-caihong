@@ -126,7 +126,12 @@ def main():
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
     hw_dtb = work / 'hardware.dtb'
-    subprocess.run(['dtc', '-I', 'dts', '-O', 'dtb', '-o', str(hw_dtb), str(DTS_HW)], check=True)
+    prebuilt_hw = OUT / 'prebuilt-hardware.dtb'
+    if prebuilt_hw.is_file() and not shutil.which('dtc'):
+        print('LOCAL: using prebuilt hardware.dtb (dtc unavailable)')
+        shutil.copyfile(prebuilt_hw, hw_dtb)
+    else:
+        subprocess.run(['dtc', '-I', 'dts', '-O', 'dtb', '-o', str(hw_dtb), str(DTS_HW)], check=True)
 
     # Build Apple SysCfg v2 blob so MobileGestalt / lockdownd / diagnostics populate full device details
     # without the 5-second AppleDiagnosticDataAccessReadOnly stall.
@@ -504,25 +509,34 @@ def main():
     staged_bytes = sum(p.stat().st_size for p in stage.rglob('*') if p.is_file())
     size_mib = max(176, ((staged_bytes + 16 * 1024 * 1024) // (1024 * 1024) + 7) & ~7)
     fat_path = OUT / 'payload.img'
-    payload.write_volume(stage, fat_path, 'CAIHONGESP', size_mib)
+    if shutil.which('mformat') and shutil.which('mcopy'):
+        payload.write_volume(stage, fat_path, 'CAIHONGESP', size_mib)
+    else:
+        print('LOCAL: mtools unavailable, using pure-Python FAT32 builder')
+        sys.path.insert(0, str(WORKSPACE / 'tools/arb-compat'))
+        import fatbuild
+        fatbuild.build_fat(stage, fat_path, 'CAIHONGESP', size_mib)
     print(f'Built FAT ESP {fat_path}: {fat_path.stat().st_size:,} bytes ({size_mib} MiB, staged {staged_bytes:,} B)')
 
-    # Verify every file inside the FAT volume via mtype readback
-    def mget(rel):
-        return subprocess.check_output(['mtype', '-i', str(fat_path), '::/EFI/UniXNU/' + rel])
+    if shutil.which('mtype'):
+        # Verify every file inside the FAT volume via mtype readback
+        def mget(rel):
+            return subprocess.check_output(['mtype', '-i', str(fat_path), '::/EFI/UniXNU/' + rel])
 
-    cfg_read = tomllib.loads(mget('unixnu.toml').decode())
-    assert cfg_read['boot']['default'] == 'xnu' and cfg_read['entry'][0]['args'] == cmdline
-    for fn, src_p in (
-        ('Payloads/kernel.macho', staged_kernel),
-        ('Payloads/kernel.macho.adt', payloads / 'kernel.macho.adt'),
-        ('Payloads/kernel.macho.trustcache', trust),
-        ('Payloads/kernel.macho.gpuaddon', addon),
-        ('Payloads/kernel.macho.vroot', ROOT_POLICIES),
-        ('Payloads/scratch-data.img', DATA_SEED),
-    ):
-        assert shab(mget(fn)) == sha(src_p), f'FAT readback mismatch: {fn}'
-    print('PASS: FAT ESP readback verified for all 7 files')
+        cfg_read = tomllib.loads(mget('unixnu.toml').decode())
+        assert cfg_read['boot']['default'] == 'xnu' and cfg_read['entry'][0]['args'] == cmdline
+        for fn, src_p in (
+            ('Payloads/kernel.macho', staged_kernel),
+            ('Payloads/kernel.macho.adt', payloads / 'kernel.macho.adt'),
+            ('Payloads/kernel.macho.trustcache', trust),
+            ('Payloads/kernel.macho.gpuaddon', addon),
+            ('Payloads/kernel.macho.vroot', ROOT_POLICIES),
+            ('Payloads/scratch-data.img', DATA_SEED),
+        ):
+            assert shab(mget(fn)) == sha(src_p), f'FAT readback mismatch: {fn}'
+        print('PASS: FAT ESP readback verified for all 7 files')
+    else:
+        print('LOCAL: mtype unavailable; skipping mtools FAT readback')
 
     # Pack Android boot.img using unixnu.bootimg (compiles BootShim + gzips UEFI + appends DTB + TianoCompress uefi-chunks FAT + verifies round-trip!)
     ctx = SimpleNamespace(board=board_cfg, work=work, tree=TREE)
@@ -532,8 +546,14 @@ def main():
 
     # Extra verification: unpack ramdisk from boot.img, TianoDecompress, and verify SHA-256 == payload.img!
     raw_boot = boot_out.read_bytes()
-    k_sz, _, r_sz, _, _, _, _, page = struct.unpack_from('<8I', raw_boot, 8)
-    r_off = page * (1 + -(-k_sz // page))
+    page = 4096
+    hv = struct.unpack_from('<I', raw_boot, 40)[0]
+    if hv >= 3:
+        k_sz, r_sz, _, hdr_sz = struct.unpack_from('<4I', raw_boot, 8)
+        r_off = page * max(1, -(-hdr_sz // page)) + page * (-(-k_sz // page))
+    else:
+        k_sz, _, r_sz, _, _, _, _, page = struct.unpack_from('<8I', raw_boot, 8)
+        r_off = page * (1 + -(-k_sz // page))
     packed_rd = work / 'verify-rd.packed'
     decoded_rd = work / 'verify-rd.fat'
     packed_rd.write_bytes(raw_boot[r_off:r_off + r_sz])

@@ -5,6 +5,11 @@
 Device board repository for **OnePlus Pad Pro (`OPD2404` / `caihong`, Qualcomm SM8650 / Adreno 750 / WCN7850)** running native **`arm64e` iPadOS 18.6.2 (`22G100`, `iPad16,5` / `J720AP`)** on top of [UniXNU](https://github.com/UniXNU/UniXNU) and modeled after [UniXNU-sheng](https://github.com/UniXNU/UniXNU-sheng).
 
 > **Clean Open-Source Repository**: No personal serial numbers, ECID/UDID, real Wi-Fi/Bluetooth MACs, personal device dumps, Apple IPSWs, or Qualcomm/OnePlus proprietary firmware binaries are included. See [docs/PRIVACY_AND_BUILD_AUDIT.md](docs/PRIVACY_AND_BUILD_AUDIT.md).
+>
+> **Anti-Rollback (ARB) Fuse Compatibility & Safety**:
+> - ✅ Supports **both unblown (ARB=0 / ColorOS 14.1)** and **1× blown (ARB=1 / ColorOS 15+)** OPD2404 devices via `--stage arb-boot` (`ufswake.efi` DXE FV injection + Android boot `header_version=2`).
+> - 🛡️ **Does NOT change fuse state**: `fastboot boot`, `ufswake.efi` (Non-Secure EL1/EL2 single `UIC 0x18 DME_HIBERNATE_EXIT`), and `fastboot flash userdata` (or dual-boot `unixnu`) **never touch QFPROM/ARB fuses**.
+> - ⛔ **Warning for unblown (ARB=0) devices**: **Never** flash ColorOS 15+ stock ROMs/OTAs/9008 packages or high-version `xbl`/`abl`/`tz`/`boot`/`vendor_boot`/`init_boot`/`vbmeta` partitions — only cold-booting signed higher-ARB stock firmware blows QFPROM fuses! See [docs/ARB_COMPAT_AND_FUSE_SAFETY.zh-CN.md](docs/ARB_COMPAT_AND_FUSE_SAFETY.zh-CN.md).
 
 ## Hardware & Feature Status (iPadOS 18.6.2 / `22G100`)
 
@@ -115,6 +120,10 @@ python3 scripts/build-opd2404-22G100.py --stage baseline
 # 6. Build latest Build 041 boot.img + run full host regression suite
 #    Replace COUNTER,UTC with your tablet's measured PMIC counter and current UTC timestamp.
 python3 scripts/build-opd2404-22G100.py --stage rebuild --build 041 --rtc-anchor COUNTER,UTC
+
+# 7. (Recommended for both ARB=0 unblown & ARB=1 1x-blown devices) Build universal v2 boot.img with ufswake.efi
+#    Add `--simg /path/to/userdata-root.simg --full-vroot` if targeting a manifest v1 userdata/unixnu partition.
+python3 scripts/build-opd2404-22G100.py --stage arb-boot --build 041 --dtb firmware/pad-info/live.dtb --with-reset
 ```
 
 Or run the entire pipeline (or preview all commands with `--dry-run`):
@@ -134,12 +143,24 @@ python3 scripts/build-opd2404-22G100.py --stage all --rtc-anchor 10000,179840000
 # fastboot flash userdata build/unixnu-out/caihong/ipados-18.6.2-22G100/opd2404_ipados18/userdata/userdata-root.simg
 # fastboot reboot bootloader
 
-# Recommended: temporary RAM boot (never overwrites your Android boot partition!)
-fastboot boot build/rebuild-041-*/boot.img
+# Recommended: temporary RAM boot (never overwrites Android boot, never changes ARB fuse state!)
+# Universal ARB=0 (unblown) & ARB=1 (1x blown) v2 boot image:
+fastboot boot build/arb-boot-041/boot-ufswake-vroot-v2.img
+# Or mainline v0 boot image (ColorOS 14.1 ARB=0 ABL only):
+# fastboot boot build/rebuild-041-*/boot.img
 ```
 
-> **Safety Note**: Always test new builds with `fastboot boot` first. Never pass `data-reset=1` unless you intentionally want to wipe the iPadOS Data volume.
+> **Safety Note**: Always use `fastboot boot` (never `fastboot flash boot / abl / xbl / tz / vendor_boot / init_boot`). Never pass `data-reset=1` unless you intentionally want to wipe the iPadOS Data volume.
+
+## Contributors & Credits
+
+See [NOTICE.md](NOTICE.md) for full attribution and third-party license details:
+
+- **Upstream**: [UniXNU](https://github.com/UniXNU/UniXNU), [UniXNU-sheng](https://github.com/UniXNU/UniXNU-sheng), `breezeczz` (`caihong` early SM8650 bring-up), `NativeMetal` (`fuxi`), Mesa (`freedreno`), `Ath12kWifi`, `QcaBluetooth`, Mu-Silicium / EDK2.
+- **Mainline**: [Sponge10124/UniXNU-caihong](https://github.com/sponge10124/UniXNU-caihong) (OPD2404 native `arm64e` iPadOS 18.6.2 `22G100` port & Build 001–041 fixes).
+- **Downstream Contributions Integrated**: [dhcm001/UniXNU-caihong (`public-22g100-boot`)](https://github.com/dhcm001/UniXNU-caihong/tree/public-22g100-boot) / `caihong-22G100 contributors` (ARB=0 & ARB=1 universal boot chain under `tools/arb-compat/`: `ufswake` v10 UFS `DME_HIBERNATE_EXIT` EFI driver, DXE FV injector, `header_version=2` boot packaging, full-envelope `vroot` + 224 MiB FAT32, `data-reset=1` recovery image, plus `opd2404-edge-pset-guard`, LLVM 20 `pac`/`PANIC_CAVE_END`, and `stage_baseline` fixes).
 
 ## License
 
-Licensed under [BSD-2-Clause-Patent](LICENSE), following upstream [UniXNU](https://github.com/UniXNU/UniXNU).
+- Mainline code and upstream-derived patches are licensed under [BSD-2-Clause-Patent](LICENSE), following upstream [UniXNU](https://github.com/UniXNU/UniXNU).
+- Integrated downstream boot-chain tools under [`tools/arb-compat/`](tools/arb-compat/) retain their original **MITNC-1.1** license (see [`tools/arb-compat/LICENSE-MITNC-1.1`](tools/arb-compat/LICENSE-MITNC-1.1) and [NOTICE.md](NOTICE.md)).

@@ -15,6 +15,7 @@
 #include "llvm/Support/FileSystem.h"
 #include "llvm/Support/SourceMgr.h"
 #include "llvm/Support/raw_ostream.h"
+#include "llvm/Config/llvm-config.h"
 
 using namespace llvm;
 
@@ -46,7 +47,11 @@ public:
       if (isCodeAddress(old)) {
          if (auto *function = dyn_cast<Function>(old); function && function->isIntrinsic())
             report_fatal_error("unexpected escaped intrinsic");
+#if LLVM_VERSION_MAJOR >= 23
          value = ConstantPtrAuth::get(old, key, discriminator, nullPointer, nullPointer);
+#else
+         value = ConstantPtrAuth::get(old, key, discriminator, nullPointer);
+#endif
          ++addressCount;
       } else if (isa<ConstantExpr, ConstantStruct, ConstantArray, ConstantVector>(old)) {
          SmallVector<Constant *> fields;
@@ -123,7 +128,11 @@ int main(int argc, char **argv) {
       error.print(argv[0], errs());
       return 1;
    }
+#if LLVM_VERSION_MAJOR >= 21
    const std::string tripleStr = module->getTargetTriple().str();
+#else
+   const std::string tripleStr = module->getTargetTriple();
+#endif
    if (!StringRef(tripleStr).starts_with("arm64e-apple-macos") &&
        !StringRef(tripleStr).starts_with("arm64e-apple-ios")) {
       errs() << "Unexpected Rust target " << tripleStr << "\n";
